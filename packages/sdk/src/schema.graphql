@@ -1240,6 +1240,50 @@ type AsksWebSettings implements Node {
   updatedAt: DateTime!
 }
 
+input AsksWebSettingsCreateInput {
+  """
+  The custom domain for the Asks web form. If null, the default Linear-hosted domain will be used.
+  """
+  domain: String
+  """
+  The identifier in UUID v4 format. If none is provided, the backend will generate one.
+  """
+  id: String
+}
+
+input AsksWebSettingsEmailIntakeAddressInput {
+  """
+  The email address for forwarding.
+  """
+  forwardingEmailAddress: String
+  """
+  The sender name for outgoing emails.
+  """
+  senderName: String
+}
+
+type AsksWebSettingsPayload {
+  """
+  The Asks web settings that were created or updated.
+  """
+  asksWebSettings: AsksWebSettings!
+  """
+  The identifier of the last sync operation.
+  """
+  lastSyncId: Float!
+  """
+  Whether the operation was successful.
+  """
+  success: Boolean!
+}
+
+input AsksWebSettingsUpdateInput {
+  """
+  The custom domain for the Asks web form. If null, the default Linear-hosted domain will be used.
+  """
+  domain: String
+}
+
 """
 Issue assignee sorting options.
 """
@@ -6449,6 +6493,10 @@ type DocumentContent implements Node {
       been updated after creation.
   """
   updatedAt: DateTime!
+  """
+  The welcome message that the content is associated with.
+  """
+  welcomeMessage: WelcomeMessage
 }
 
 """
@@ -7377,6 +7425,7 @@ The type of the email address.
 """
 enum EmailIntakeAddressType {
   asks
+  asksWeb
   team
   template
 }
@@ -9009,6 +9058,18 @@ input GitHubSettingsInput {
 }
 
 type GitLabIntegrationCreatePayload {
+  """
+  Error message if the connection failed.
+  """
+  error: String
+  """
+  Response body from GitLab for debugging.
+  """
+  errorResponseBody: String
+  """
+  Response headers from GitLab for debugging (JSON stringified).
+  """
+  errorResponseHeaders: String
   """
   The integration that was created or updated.
   """
@@ -13753,6 +13814,26 @@ type IssueHistory implements Node {
   """
   fromProjectId: String
   """
+  The project milestone that the issue was moved from.
+  """
+  fromProjectMilestone: ProjectMilestone
+  """
+  Whether the issue had previously breached its SLA.
+  """
+  fromSlaBreached: Boolean
+  """
+  The SLA breach time that was previously set on the issue.
+  """
+  fromSlaBreachesAt: DateTime
+  """
+  The time at which the issue's SLA was previously started.
+  """
+  fromSlaStartedAt: DateTime
+  """
+  The type of SLA that was previously set on the issue.
+  """
+  fromSlaType: String
+  """
   The state that the issue was moved from.
   """
   fromState: WorkflowState
@@ -13861,6 +13942,26 @@ type IssueHistory implements Node {
   """
   toProjectId: String
   """
+  The project milestone that the issue was moved to.
+  """
+  toProjectMilestone: ProjectMilestone
+  """
+  Whether the issue has now breached its SLA.
+  """
+  toSlaBreached: Boolean
+  """
+  The SLA breach time that is now set on the issue.
+  """
+  toSlaBreachesAt: DateTime
+  """
+  The time at which the issue's SLA is now started.
+  """
+  toSlaStartedAt: DateTime
+  """
+  The type of SLA that is now set on the issue.
+  """
+  toSlaType: String
+  """
   The state that the issue was moved to.
   """
   toState: WorkflowState
@@ -13892,6 +13993,10 @@ type IssueHistory implements Node {
   The users that were notified of the issue.
   """
   triageResponsibilityNotifiedUsers: [User!]
+  """
+  The team that triggered the triage responsibility action.
+  """
+  triageResponsibilityTeam: Team
   """
   [INTERNAL] Metadata about the triage rule that made changes to the issue.
   """
@@ -17113,6 +17218,36 @@ type Mutation {
     input: AirbyteConfigurationInput!
   ): IntegrationPayload!
   """
+  Creates a new Asks web form settings.
+  """
+  asksWebSettingsCreate(
+    """
+    Optional email intake address settings.
+    """
+    emailIntakeAddress: AsksWebSettingsEmailIntakeAddressInput
+    """
+    The Asks web settings object to create.
+    """
+    input: AsksWebSettingsCreateInput!
+  ): AsksWebSettingsPayload!
+  """
+  Updates Asks web form settings.
+  """
+  asksWebSettingsUpdate(
+    """
+    Optional email intake address settings.
+    """
+    emailIntakeAddress: AsksWebSettingsEmailIntakeAddressInput
+    """
+    The identifier of the Asks web settings to update.
+    """
+    id: String!
+    """
+    The fields to update.
+    """
+    input: AsksWebSettingsUpdateInput!
+  ): AsksWebSettingsPayload!
+  """
   Creates a new attachment, or updates existing if the same `url` and `issueId` is used.
   """
   attachmentCreate(
@@ -18486,6 +18621,10 @@ type Mutation {
     Whether the integration should have code access
     """
     codeAccess: Boolean = false
+    """
+    The GitHub Enterprise Cloud host (e.g., 'linear-development.ghe.com'). When provided, this creates a GEC integration.
+    """
+    githubHost: String
     """
     The GitHub data to connect with.
     """
@@ -20451,7 +20590,7 @@ type Mutation {
     input: ReleaseUpdateInput!
   ): ReleasePayload!
   """
-  [ALPHA] Updates a release by pipeline. If version is provided, updates that specific release; otherwise updates the most recent started release.
+  [ALPHA] Updates a release by pipeline.
   """
   releaseUpdateByPipeline(
     """
@@ -20460,7 +20599,7 @@ type Mutation {
     input: ReleaseUpdateByPipelineInput!
   ): ReleasePayload!
   """
-  [ALPHA] Updates a release by pipeline using an access key. If version is provided, updates that specific release; otherwise updates the most recent started release. The pipeline is inferred from the access key.
+  [ALPHA] Updates a release by pipeline using an access key.
   """
   releaseUpdateByPipelineByAccessKey(
     """
@@ -20822,26 +20961,6 @@ type Mutation {
     role: UserRoleType!
   ): UserAdminPayload!
   """
-  [DEPRECATED] Makes user a regular user. Can only be called by an admin or owner.
-  """
-  userDemoteAdmin(
-    """
-    The identifier of the user to make a regular user.
-    """
-    id: String!
-  ): UserAdminPayload!
-    @deprecated(reason: "Use userChangeRole instead. This mutation will be removed in a future release.")
-  """
-  [DEPRECATED] Makes user a guest. Can only be called by an admin.
-  """
-  userDemoteMember(
-    """
-    The identifier of the user to make a guest.
-    """
-    id: String!
-  ): UserAdminPayload!
-    @deprecated(reason: "Use userChangeRole instead. This mutation will be removed in a future release.")
-  """
   Connects the Discord user to this Linear account via OAuth2.
   """
   userDiscordConnect(
@@ -20876,26 +20995,6 @@ type Mutation {
     """
     operation: UserFlagUpdateOperation!
   ): UserSettingsFlagPayload!
-  """
-  [DEPRECATED] Makes user an admin. Can only be called by an admin or owner.
-  """
-  userPromoteAdmin(
-    """
-    The identifier of the user to make an admin.
-    """
-    id: String!
-  ): UserAdminPayload!
-    @deprecated(reason: "Use userChangeRole instead. This mutation will be removed in a future release.")
-  """
-  [DEPRECATED] Makes user a regular user. Can only be called by an admin.
-  """
-  userPromoteMember(
-    """
-    The identifier of the user to make a regular user.
-    """
-    id: String!
-  ): UserAdminPayload!
-    @deprecated(reason: "Use userChangeRole instead. This mutation will be removed in a future release.")
   """
   Revokes a user's sessions. Can only be called by an admin or owner.
   """
@@ -23059,7 +23158,7 @@ input NullableUserFilter {
   """
   or: [NullableUserFilter!]
   """
-  [Internal] Comparator for the user's owner status.
+  Comparator for the user's owner status.
   """
   owner: BooleanComparator
   """
@@ -33461,7 +33560,7 @@ input ReleaseUpdateByPipelineInput {
   """
   stage: String
   """
-  The version of the release to update. If not provided, the latest started release will be updated.
+  The version of the release to update. If not provided, the latest started or latest planned release will be updated.
   """
   version: String
 }
@@ -33472,7 +33571,7 @@ input ReleaseUpdateByPipelineInputBase {
   """
   stage: String
   """
-  The version of the release to update. If not provided, the latest started release will be updated.
+  The version of the release to update. If not provided, the latest started or latest planned release will be updated.
   """
   version: String
 }
@@ -35442,6 +35541,10 @@ type Team implements Node {
   Whether an issue needs to have a priority set before leaving triage.
   """
   requirePriorityToLeaveTriage: Boolean!
+  """
+  [Internal] The time at which the team was retired. Null if the team has not been retired.
+  """
+  retiredAt: DateTime
   """
   The workflow state into which issues are moved when a review has been requested for the PR.
   """
@@ -37496,7 +37599,7 @@ input UserCollectionFilter {
   """
   or: [UserCollectionFilter!]
   """
-  [Internal] Comparator for the user's owner status.
+  Comparator for the user's owner status.
   """
   owner: BooleanComparator
   """
@@ -37602,7 +37705,7 @@ input UserFilter {
   """
   or: [UserFilter!]
   """
-  [Internal] Comparator for the user's owner status.
+  Comparator for the user's owner status.
   """
   owner: BooleanComparator
   """
@@ -38577,6 +38680,161 @@ input WebhookUpdateInput {
   The URL that will be called on data changes.
   """
   url: String
+}
+
+"""
+A welcome message for new users joining the workspace.
+"""
+type WelcomeMessage implements Node {
+  """
+  The time at which the entity was archived. Null if the entity has not been archived.
+  """
+  archivedAt: DateTime
+  """
+  The time at which the entity was created.
+  """
+  createdAt: DateTime!
+  """
+  Whether the welcome message is enabled.
+  """
+  enabled: Boolean!
+  """
+  The unique identifier of the entity.
+  """
+  id: ID!
+  """
+  The title of the welcome message notification.
+  """
+  title: String
+  """
+  The last time at which the entity was meaningfully updated. This is the same as the creation time if the entity hasn't
+      been updated after creation.
+  """
+  updatedAt: DateTime!
+  """
+  The user who last updated the welcome message.
+  """
+  updatedBy: User
+}
+
+"""
+A welcome message related notification.
+"""
+type WelcomeMessageNotification implements Entity & Node & Notification {
+  """
+  The user that caused the notification.
+  """
+  actor: User
+  """
+  [Internal] Notification actor initials if avatar is not available.
+  """
+  actorAvatarColor: String!
+  """
+  [Internal] Notification avatar URL.
+  """
+  actorAvatarUrl: String
+  """
+  [Internal] Notification actor initials if avatar is not available.
+  """
+  actorInitials: String
+  """
+  The time at which the entity was archived. Null if the entity has not been archived.
+  """
+  archivedAt: DateTime
+  """
+  The bot that caused the notification.
+  """
+  botActor: ActorBot
+  """
+  The category of the notification.
+  """
+  category: NotificationCategory!
+  """
+  The time at which the entity was created.
+  """
+  createdAt: DateTime!
+  """
+  The time at when an email reminder for this notification was sent to the user. Null, if no email
+      reminder has been sent.
+  """
+  emailedAt: DateTime
+  """
+  The external user that caused the notification.
+  """
+  externalUserActor: ExternalUser
+  """
+  [Internal] Notifications with the same grouping key will be grouped together in the UI.
+  """
+  groupingKey: String!
+  """
+  [Internal] Priority of the notification with the same grouping key. Higher number means higher priority. If priority is the same, notifications should be sorted by `createdAt`.
+  """
+  groupingPriority: Float!
+  """
+  The unique identifier of the entity.
+  """
+  id: ID!
+  """
+  [Internal] Inbox URL for the notification.
+  """
+  inboxUrl: String!
+  """
+  [Internal] Initiative update health for new updates.
+  """
+  initiativeUpdateHealth: String
+  """
+  [Internal] If notification actor was Linear.
+  """
+  isLinearActor: Boolean!
+  """
+  [Internal] Issue's status type for issue notifications.
+  """
+  issueStatusType: String
+  """
+  [Internal] Project update health for new updates.
+  """
+  projectUpdateHealth: String
+  """
+  The time at when the user marked the notification as read. Null, if the the user hasn't read the notification
+  """
+  readAt: DateTime
+  """
+  The time until a notification will be snoozed. After that it will appear in the inbox again.
+  """
+  snoozedUntilAt: DateTime
+  """
+  [Internal] Notification subtitle.
+  """
+  subtitle: String!
+  """
+  [Internal] Notification title.
+  """
+  title: String!
+  """
+  Notification type.
+  """
+  type: String!
+  """
+  The time at which a notification was unsnoozed..
+  """
+  unsnoozedAt: DateTime
+  """
+  The last time at which the entity was meaningfully updated. This is the same as the creation time if the entity hasn't
+      been updated after creation.
+  """
+  updatedAt: DateTime!
+  """
+  [Internal] URL to the target of the notification.
+  """
+  url: String!
+  """
+  The user that received the notification.
+  """
+  user: User!
+  """
+  Related welcome message.
+  """
+  welcomeMessageId: String!
 }
 
 type WorkflowDefinition implements Node {

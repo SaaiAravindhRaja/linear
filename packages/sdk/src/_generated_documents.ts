@@ -782,6 +782,35 @@ export type AsksWebSettings = Node & {
   updatedAt: Scalars["DateTime"];
 };
 
+export type AsksWebSettingsCreateInput = {
+  /** The custom domain for the Asks web form. If null, the default Linear-hosted domain will be used. */
+  domain?: InputMaybe<Scalars["String"]>;
+  /** The identifier in UUID v4 format. If none is provided, the backend will generate one. */
+  id?: InputMaybe<Scalars["String"]>;
+};
+
+export type AsksWebSettingsEmailIntakeAddressInput = {
+  /** The email address for forwarding. */
+  forwardingEmailAddress?: InputMaybe<Scalars["String"]>;
+  /** The sender name for outgoing emails. */
+  senderName?: InputMaybe<Scalars["String"]>;
+};
+
+export type AsksWebSettingsPayload = {
+  __typename?: "AsksWebSettingsPayload";
+  /** The Asks web settings that were created or updated. */
+  asksWebSettings: AsksWebSettings;
+  /** The identifier of the last sync operation. */
+  lastSyncId: Scalars["Float"];
+  /** Whether the operation was successful. */
+  success: Scalars["Boolean"];
+};
+
+export type AsksWebSettingsUpdateInput = {
+  /** The custom domain for the Asks web form. If null, the default Linear-hosted domain will be used. */
+  domain?: InputMaybe<Scalars["String"]>;
+};
+
 /** Issue assignee sorting options. */
 export type AssigneeSort = {
   /** Whether nulls should be sorted first or last */
@@ -3698,6 +3727,8 @@ export type DocumentContent = Node & {
    *     been updated after creation.
    */
   updatedAt: Scalars["DateTime"];
+  /** The welcome message that the content is associated with. */
+  welcomeMessage?: Maybe<WelcomeMessage>;
 };
 
 /** Certain properties of a document content. */
@@ -4220,6 +4251,7 @@ export type EmailIntakeAddressPayload = {
 /** The type of the email address. */
 export enum EmailIntakeAddressType {
   Asks = "asks",
+  AsksWeb = "asksWeb",
   Team = "team",
   Template = "template",
 }
@@ -5219,6 +5251,12 @@ export type GitHubSettingsInput = {
 
 export type GitLabIntegrationCreatePayload = {
   __typename?: "GitLabIntegrationCreatePayload";
+  /** Error message if the connection failed. */
+  error?: Maybe<Scalars["String"]>;
+  /** Response body from GitLab for debugging. */
+  errorResponseBody?: Maybe<Scalars["String"]>;
+  /** Response headers from GitLab for debugging (JSON stringified). */
+  errorResponseHeaders?: Maybe<Scalars["String"]>;
   /** The integration that was created or updated. */
   integration?: Maybe<Integration>;
   /** The identifier of the last sync operation. */
@@ -7816,6 +7854,16 @@ export type IssueHistory = Node & {
   fromProject?: Maybe<Project>;
   /** The id of previous project of the issue. */
   fromProjectId?: Maybe<Scalars["String"]>;
+  /** The project milestone that the issue was moved from. */
+  fromProjectMilestone?: Maybe<ProjectMilestone>;
+  /** Whether the issue had previously breached its SLA. */
+  fromSlaBreached?: Maybe<Scalars["Boolean"]>;
+  /** The SLA breach time that was previously set on the issue. */
+  fromSlaBreachesAt?: Maybe<Scalars["DateTime"]>;
+  /** The time at which the issue's SLA was previously started. */
+  fromSlaStartedAt?: Maybe<Scalars["DateTime"]>;
+  /** The type of SLA that was previously set on the issue. */
+  fromSlaType?: Maybe<Scalars["String"]>;
   /** The state that the issue was moved from. */
   fromState?: Maybe<WorkflowState>;
   /** The id of previous workflow state of the issue. */
@@ -7870,6 +7918,16 @@ export type IssueHistory = Node & {
   toProject?: Maybe<Project>;
   /** The id of new project of the issue. */
   toProjectId?: Maybe<Scalars["String"]>;
+  /** The project milestone that the issue was moved to. */
+  toProjectMilestone?: Maybe<ProjectMilestone>;
+  /** Whether the issue has now breached its SLA. */
+  toSlaBreached?: Maybe<Scalars["Boolean"]>;
+  /** The SLA breach time that is now set on the issue. */
+  toSlaBreachesAt?: Maybe<Scalars["DateTime"]>;
+  /** The time at which the issue's SLA is now started. */
+  toSlaStartedAt?: Maybe<Scalars["DateTime"]>;
+  /** The type of SLA that is now set on the issue. */
+  toSlaType?: Maybe<Scalars["String"]>;
   /** The state that the issue was moved to. */
   toState?: Maybe<WorkflowState>;
   /** The id of new workflow state of the issue. */
@@ -7886,6 +7944,8 @@ export type IssueHistory = Node & {
   triageResponsibilityAutoAssigned?: Maybe<Scalars["Boolean"]>;
   /** The users that were notified of the issue. */
   triageResponsibilityNotifiedUsers?: Maybe<Array<User>>;
+  /** The team that triggered the triage responsibility action. */
+  triageResponsibilityTeam?: Maybe<Team>;
   /** [INTERNAL] Metadata about the triage rule that made changes to the issue. */
   triageRuleMetadata?: Maybe<IssueHistoryTriageRuleMetadata>;
   /**
@@ -9605,6 +9665,10 @@ export type Mutation = {
   agentSessionUpdateExternalUrl: AgentSessionPayload;
   /** Creates an integration api key for Airbyte to connect with Linear. */
   airbyteIntegrationConnect: IntegrationPayload;
+  /** Creates a new Asks web form settings. */
+  asksWebSettingsCreate: AsksWebSettingsPayload;
+  /** Updates Asks web form settings. */
+  asksWebSettingsUpdate: AsksWebSettingsPayload;
   /** Creates a new attachment, or updates existing if the same `url` and `issueId` is used. */
   attachmentCreate: AttachmentPayload;
   /** Deletes an issue attachment. */
@@ -10178,9 +10242,9 @@ export type Mutation = {
   releaseUnarchive: ReleaseArchivePayload;
   /** [ALPHA] Updates a release. */
   releaseUpdate: ReleasePayload;
-  /** [ALPHA] Updates a release by pipeline. If version is provided, updates that specific release; otherwise updates the most recent started release. */
+  /** [ALPHA] Updates a release by pipeline. */
   releaseUpdateByPipeline: ReleasePayload;
-  /** [ALPHA] Updates a release by pipeline using an access key. If version is provided, updates that specific release; otherwise updates the most recent started release. The pipeline is inferred from the access key. */
+  /** [ALPHA] Updates a release by pipeline using an access key. */
   releaseUpdateByPipelineByAccessKey: ReleasePayload;
   /** Re-send an organization invite. */
   resendOrganizationInvite: DeletePayload;
@@ -10263,32 +10327,12 @@ export type Mutation = {
   updateIntegrationSlackScopes: IntegrationPayload;
   /** Changes the role of a user. */
   userChangeRole: UserAdminPayload;
-  /**
-   * [DEPRECATED] Makes user a regular user. Can only be called by an admin or owner.
-   * @deprecated Use userChangeRole instead. This mutation will be removed in a future release.
-   */
-  userDemoteAdmin: UserAdminPayload;
-  /**
-   * [DEPRECATED] Makes user a guest. Can only be called by an admin.
-   * @deprecated Use userChangeRole instead. This mutation will be removed in a future release.
-   */
-  userDemoteMember: UserAdminPayload;
   /** Connects the Discord user to this Linear account via OAuth2. */
   userDiscordConnect: UserPayload;
   /** Disconnects the external user from this Linear account. */
   userExternalUserDisconnect: UserPayload;
   /** Updates a user's settings flag. */
   userFlagUpdate: UserSettingsFlagPayload;
-  /**
-   * [DEPRECATED] Makes user an admin. Can only be called by an admin or owner.
-   * @deprecated Use userChangeRole instead. This mutation will be removed in a future release.
-   */
-  userPromoteAdmin: UserAdminPayload;
-  /**
-   * [DEPRECATED] Makes user a regular user. Can only be called by an admin.
-   * @deprecated Use userChangeRole instead. This mutation will be removed in a future release.
-   */
-  userPromoteMember: UserAdminPayload;
   /** Revokes a user's sessions. Can only be called by an admin or owner. */
   userRevokeAllSessions: UserAdminPayload;
   /** Revokes a specific session for a user. Can only be called by an admin or owner. */
@@ -10359,6 +10403,17 @@ export type MutationAgentSessionUpdateExternalUrlArgs = {
 
 export type MutationAirbyteIntegrationConnectArgs = {
   input: AirbyteConfigurationInput;
+};
+
+export type MutationAsksWebSettingsCreateArgs = {
+  emailIntakeAddress?: InputMaybe<AsksWebSettingsEmailIntakeAddressInput>;
+  input: AsksWebSettingsCreateInput;
+};
+
+export type MutationAsksWebSettingsUpdateArgs = {
+  emailIntakeAddress?: InputMaybe<AsksWebSettingsEmailIntakeAddressInput>;
+  id: Scalars["String"];
+  input: AsksWebSettingsUpdateInput;
 };
 
 export type MutationAttachmentCreateArgs = {
@@ -10891,6 +10946,7 @@ export type MutationIntegrationGitHubPersonalArgs = {
 export type MutationIntegrationGithubConnectArgs = {
   code: Scalars["String"];
   codeAccess?: InputMaybe<Scalars["Boolean"]>;
+  githubHost?: InputMaybe<Scalars["String"]>;
   installationId: Scalars["String"];
 };
 
@@ -11813,14 +11869,6 @@ export type MutationUserChangeRoleArgs = {
   role: UserRoleType;
 };
 
-export type MutationUserDemoteAdminArgs = {
-  id: Scalars["String"];
-};
-
-export type MutationUserDemoteMemberArgs = {
-  id: Scalars["String"];
-};
-
 export type MutationUserDiscordConnectArgs = {
   code: Scalars["String"];
   redirectUri: Scalars["String"];
@@ -11833,14 +11881,6 @@ export type MutationUserExternalUserDisconnectArgs = {
 export type MutationUserFlagUpdateArgs = {
   flag: UserFlagType;
   operation: UserFlagUpdateOperation;
-};
-
-export type MutationUserPromoteAdminArgs = {
-  id: Scalars["String"];
-};
-
-export type MutationUserPromoteMemberArgs = {
-  id: Scalars["String"];
 };
 
 export type MutationUserRevokeAllSessionsArgs = {
@@ -13006,7 +13046,7 @@ export type NullableUserFilter = {
   null?: InputMaybe<Scalars["Boolean"]>;
   /** Compound filters, one of which need to be matched by the user. */
   or?: InputMaybe<Array<NullableUserFilter>>;
-  /** [Internal] Comparator for the user's owner status. */
+  /** Comparator for the user's owner status. */
   owner?: InputMaybe<BooleanComparator>;
   /** Comparator for the updated at date. */
   updatedAt?: InputMaybe<DateComparator>;
@@ -18638,14 +18678,14 @@ export type ReleaseUpdateByPipelineInput = {
   pipelineId: Scalars["String"];
   /** The stage name to set. First tries exact match, then falls back to case-insensitive matching with dashes/underscores treated as spaces. */
   stage?: InputMaybe<Scalars["String"]>;
-  /** The version of the release to update. If not provided, the latest started release will be updated. */
+  /** The version of the release to update. If not provided, the latest started or latest planned release will be updated. */
   version?: InputMaybe<Scalars["String"]>;
 };
 
 export type ReleaseUpdateByPipelineInputBase = {
   /** The stage name to set. First tries exact match, then falls back to case-insensitive matching with dashes/underscores treated as spaces. */
   stage?: InputMaybe<Scalars["String"]>;
-  /** The version of the release to update. If not provided, the latest started release will be updated. */
+  /** The version of the release to update. If not provided, the latest started or latest planned release will be updated. */
   version?: InputMaybe<Scalars["String"]>;
 };
 
@@ -19667,6 +19707,8 @@ export type Team = Node & {
   projects: ProjectConnection;
   /** Whether an issue needs to have a priority set before leaving triage. */
   requirePriorityToLeaveTriage: Scalars["Boolean"];
+  /** [Internal] The time at which the team was retired. Null if the team has not been retired. */
+  retiredAt?: Maybe<Scalars["DateTime"]>;
   /**
    * The workflow state into which issues are moved when a review has been requested for the PR.
    * @deprecated Use team.gitAutomationStates instead.
@@ -20904,7 +20946,7 @@ export type UserCollectionFilter = {
   name?: InputMaybe<StringComparator>;
   /** Compound filters, one of which need to be matched by the user. */
   or?: InputMaybe<Array<UserCollectionFilter>>;
-  /** [Internal] Comparator for the user's owner status. */
+  /** Comparator for the user's owner status. */
   owner?: InputMaybe<BooleanComparator>;
   /** Filters that needs to be matched by some users. */
   some?: InputMaybe<UserFilter>;
@@ -20968,7 +21010,7 @@ export type UserFilter = {
   name?: InputMaybe<StringComparator>;
   /** Compound filters, one of which need to be matched by the user. */
   or?: InputMaybe<Array<UserFilter>>;
-  /** [Internal] Comparator for the user's owner status. */
+  /** Comparator for the user's owner status. */
   owner?: InputMaybe<BooleanComparator>;
   /** Comparator for the updated at date. */
   updatedAt?: InputMaybe<DateComparator>;
@@ -21604,6 +21646,97 @@ export type WebhookUpdateInput = {
   url?: InputMaybe<Scalars["String"]>;
 };
 
+/** A welcome message for new users joining the workspace. */
+export type WelcomeMessage = Node & {
+  __typename?: "WelcomeMessage";
+  /** The time at which the entity was archived. Null if the entity has not been archived. */
+  archivedAt?: Maybe<Scalars["DateTime"]>;
+  /** The time at which the entity was created. */
+  createdAt: Scalars["DateTime"];
+  /** Whether the welcome message is enabled. */
+  enabled: Scalars["Boolean"];
+  /** The unique identifier of the entity. */
+  id: Scalars["ID"];
+  /** The title of the welcome message notification. */
+  title?: Maybe<Scalars["String"]>;
+  /**
+   * The last time at which the entity was meaningfully updated. This is the same as the creation time if the entity hasn't
+   *     been updated after creation.
+   */
+  updatedAt: Scalars["DateTime"];
+  /** The user who last updated the welcome message. */
+  updatedBy?: Maybe<User>;
+};
+
+/** A welcome message related notification. */
+export type WelcomeMessageNotification = Entity &
+  Node &
+  Notification & {
+    __typename?: "WelcomeMessageNotification";
+    /** The user that caused the notification. */
+    actor?: Maybe<User>;
+    /** [Internal] Notification actor initials if avatar is not available. */
+    actorAvatarColor: Scalars["String"];
+    /** [Internal] Notification avatar URL. */
+    actorAvatarUrl?: Maybe<Scalars["String"]>;
+    /** [Internal] Notification actor initials if avatar is not available. */
+    actorInitials?: Maybe<Scalars["String"]>;
+    /** The time at which the entity was archived. Null if the entity has not been archived. */
+    archivedAt?: Maybe<Scalars["DateTime"]>;
+    /** The bot that caused the notification. */
+    botActor?: Maybe<ActorBot>;
+    /** The category of the notification. */
+    category: NotificationCategory;
+    /** The time at which the entity was created. */
+    createdAt: Scalars["DateTime"];
+    /**
+     * The time at when an email reminder for this notification was sent to the user. Null, if no email
+     *     reminder has been sent.
+     */
+    emailedAt?: Maybe<Scalars["DateTime"]>;
+    /** The external user that caused the notification. */
+    externalUserActor?: Maybe<ExternalUser>;
+    /** [Internal] Notifications with the same grouping key will be grouped together in the UI. */
+    groupingKey: Scalars["String"];
+    /** [Internal] Priority of the notification with the same grouping key. Higher number means higher priority. If priority is the same, notifications should be sorted by `createdAt`. */
+    groupingPriority: Scalars["Float"];
+    /** The unique identifier of the entity. */
+    id: Scalars["ID"];
+    /** [Internal] Inbox URL for the notification. */
+    inboxUrl: Scalars["String"];
+    /** [Internal] Initiative update health for new updates. */
+    initiativeUpdateHealth?: Maybe<Scalars["String"]>;
+    /** [Internal] If notification actor was Linear. */
+    isLinearActor: Scalars["Boolean"];
+    /** [Internal] Issue's status type for issue notifications. */
+    issueStatusType?: Maybe<Scalars["String"]>;
+    /** [Internal] Project update health for new updates. */
+    projectUpdateHealth?: Maybe<Scalars["String"]>;
+    /** The time at when the user marked the notification as read. Null, if the the user hasn't read the notification */
+    readAt?: Maybe<Scalars["DateTime"]>;
+    /** The time until a notification will be snoozed. After that it will appear in the inbox again. */
+    snoozedUntilAt?: Maybe<Scalars["DateTime"]>;
+    /** [Internal] Notification subtitle. */
+    subtitle: Scalars["String"];
+    /** [Internal] Notification title. */
+    title: Scalars["String"];
+    /** Notification type. */
+    type: Scalars["String"];
+    /** The time at which a notification was unsnoozed.. */
+    unsnoozedAt?: Maybe<Scalars["DateTime"]>;
+    /**
+     * The last time at which the entity was meaningfully updated. This is the same as the creation time if the entity hasn't
+     *     been updated after creation.
+     */
+    updatedAt: Scalars["DateTime"];
+    /** [Internal] URL to the target of the notification. */
+    url: Scalars["String"];
+    /** The user that received the notification. */
+    user: User;
+    /** Related welcome message. */
+    welcomeMessageId: Scalars["String"];
+  };
+
 export type WorkflowDefinition = Node & {
   __typename?: "WorkflowDefinition";
   /** An array of activities that will be executed as part of the workflow. */
@@ -21963,6 +22096,11 @@ type Entity_UserNotificationSubscription_Fragment = { __typename: "UserNotificat
   "updatedAt" | "archivedAt" | "createdAt" | "id"
 >;
 
+type Entity_WelcomeMessageNotification_Fragment = { __typename: "WelcomeMessageNotification" } & Pick<
+  WelcomeMessageNotification,
+  "updatedAt" | "archivedAt" | "createdAt" | "id"
+>;
+
 export type EntityFragment =
   | Entity_CustomViewNotificationSubscription_Fragment
   | Entity_CustomerNeedNotification_Fragment
@@ -21980,7 +22118,8 @@ export type EntityFragment =
   | Entity_ProjectNotificationSubscription_Fragment
   | Entity_PullRequestNotification_Fragment
   | Entity_TeamNotificationSubscription_Fragment
-  | Entity_UserNotificationSubscription_Fragment;
+  | Entity_UserNotificationSubscription_Fragment
+  | Entity_WelcomeMessageNotification_Fragment;
 
 export type ActorBotFragment = { __typename: "ActorBot" } & Pick<
   ActorBot,
@@ -22036,6 +22175,12 @@ export type CommentFragment = { __typename: "Comment" } & Pick<
           issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
           projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
           project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+          welcomeMessage?: Maybe<
+            { __typename: "WelcomeMessage" } & Pick<
+              WelcomeMessage,
+              "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+            > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+          >;
         }
     >;
     syncedWith?: Maybe<
@@ -22356,6 +22501,12 @@ export type DocumentContentFragment = { __typename: "DocumentContent" } & Pick<
     issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
     projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
     project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+    welcomeMessage?: Maybe<
+      { __typename: "WelcomeMessage" } & Pick<
+        WelcomeMessage,
+        "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+      > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+    >;
   };
 
 export type DocumentNotificationFragment = { __typename: "DocumentNotification" } & Pick<
@@ -22901,6 +23052,30 @@ export type NotificationArchivePayloadFragment = { __typename: "NotificationArch
             actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
             user: { __typename?: "User" } & Pick<User, "id">;
           })
+      | ({ __typename: "WelcomeMessageNotification" } & Pick<
+          WelcomeMessageNotification,
+          | "type"
+          | "category"
+          | "updatedAt"
+          | "emailedAt"
+          | "readAt"
+          | "unsnoozedAt"
+          | "archivedAt"
+          | "createdAt"
+          | "snoozedUntilAt"
+          | "id"
+          | "welcomeMessageId"
+        > & {
+            botActor?: Maybe<
+              { __typename: "ActorBot" } & Pick<
+                ActorBot,
+                "avatarUrl" | "name" | "userDisplayName" | "subType" | "type" | "id"
+              >
+            >;
+            externalUserActor?: Maybe<{ __typename?: "ExternalUser" } & Pick<ExternalUser, "id">>;
+            actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+            user: { __typename?: "User" } & Pick<User, "id">;
+          })
     >;
   };
 
@@ -23421,6 +23596,30 @@ type ArchivePayload_NotificationArchivePayload_Fragment = { __typename: "Notific
             actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
             user: { __typename?: "User" } & Pick<User, "id">;
           })
+      | ({ __typename: "WelcomeMessageNotification" } & Pick<
+          WelcomeMessageNotification,
+          | "type"
+          | "category"
+          | "updatedAt"
+          | "emailedAt"
+          | "readAt"
+          | "unsnoozedAt"
+          | "archivedAt"
+          | "createdAt"
+          | "snoozedUntilAt"
+          | "id"
+          | "welcomeMessageId"
+        > & {
+            botActor?: Maybe<
+              { __typename: "ActorBot" } & Pick<
+                ActorBot,
+                "avatarUrl" | "name" | "userDisplayName" | "subType" | "type" | "id"
+              >
+            >;
+            externalUserActor?: Maybe<{ __typename?: "ExternalUser" } & Pick<ExternalUser, "id">>;
+            actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+            user: { __typename?: "User" } & Pick<User, "id">;
+          })
     >;
   };
 
@@ -23548,6 +23747,12 @@ export type ProjectMilestoneFragment = { __typename: "ProjectMilestone" } & Pick
           issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
           projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
           project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+          welcomeMessage?: Maybe<
+            { __typename: "WelcomeMessage" } & Pick<
+              WelcomeMessage,
+              "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+            > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+          >;
         }
     >;
     project: { __typename?: "Project" } & Pick<Project, "id">;
@@ -23919,6 +24124,28 @@ type Notification_PullRequestNotification_Fragment = { __typename: "PullRequestN
     user: { __typename?: "User" } & Pick<User, "id">;
   };
 
+type Notification_WelcomeMessageNotification_Fragment = { __typename: "WelcomeMessageNotification" } & Pick<
+  WelcomeMessageNotification,
+  | "type"
+  | "category"
+  | "updatedAt"
+  | "emailedAt"
+  | "readAt"
+  | "unsnoozedAt"
+  | "archivedAt"
+  | "createdAt"
+  | "snoozedUntilAt"
+  | "id"
+  | "welcomeMessageId"
+> & {
+    botActor?: Maybe<
+      { __typename: "ActorBot" } & Pick<ActorBot, "avatarUrl" | "name" | "userDisplayName" | "subType" | "type" | "id">
+    >;
+    externalUserActor?: Maybe<{ __typename?: "ExternalUser" } & Pick<ExternalUser, "id">>;
+    actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+    user: { __typename?: "User" } & Pick<User, "id">;
+  };
+
 export type NotificationFragment =
   | Notification_CustomerNeedNotification_Fragment
   | Notification_CustomerNotification_Fragment
@@ -23928,7 +24155,8 @@ export type NotificationFragment =
   | Notification_OauthClientApprovalNotification_Fragment
   | Notification_PostNotification_Fragment
   | Notification_ProjectNotification_Fragment
-  | Notification_PullRequestNotification_Fragment;
+  | Notification_PullRequestNotification_Fragment
+  | Notification_WelcomeMessageNotification_Fragment;
 
 export type PostNotificationFragment = { __typename: "PostNotification" } & Pick<
   PostNotification,
@@ -24086,6 +24314,12 @@ export type ProjectFragment = { __typename: "Project" } & Pick<
           issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
           projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
           project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+          welcomeMessage?: Maybe<
+            { __typename: "WelcomeMessage" } & Pick<
+              WelcomeMessage,
+              "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+            > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+          >;
         }
     >;
     lastUpdate?: Maybe<{ __typename?: "ProjectUpdate" } & Pick<ProjectUpdate, "id">>;
@@ -24137,6 +24371,8 @@ export type IssueHistoryFragment = { __typename: "IssueHistory" } & Pick<
   | "triageResponsibilityAutoAssigned"
   | "addedLabelIds"
   | "removedLabelIds"
+  | "toSlaBreachesAt"
+  | "fromSlaBreachesAt"
   | "attachmentId"
   | "customerNeedId"
   | "toCycleId"
@@ -24156,6 +24392,10 @@ export type IssueHistoryFragment = { __typename: "IssueHistory" } & Pick<
   | "updatedAt"
   | "archivedAt"
   | "createdAt"
+  | "toSlaStartedAt"
+  | "fromSlaStartedAt"
+  | "toSlaType"
+  | "fromSlaType"
   | "id"
   | "fromDueDate"
   | "toDueDate"
@@ -24165,6 +24405,8 @@ export type IssueHistoryFragment = { __typename: "IssueHistory" } & Pick<
   | "toPriority"
   | "fromTitle"
   | "toTitle"
+  | "fromSlaBreached"
+  | "toSlaBreached"
   | "archived"
   | "autoArchived"
   | "autoClosed"
@@ -24329,12 +24571,15 @@ export type IssueHistoryFragment = { __typename: "IssueHistory" } & Pick<
     toConvertedProject?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
     fromParent?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
     toParent?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
+    fromProjectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
+    toProjectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
     fromProject?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
     toProject?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
     fromState?: Maybe<{ __typename?: "WorkflowState" } & Pick<WorkflowState, "id">>;
     toState?: Maybe<{ __typename?: "WorkflowState" } & Pick<WorkflowState, "id">>;
     fromTeam?: Maybe<{ __typename?: "Team" } & Pick<Team, "id">>;
     toTeam?: Maybe<{ __typename?: "Team" } & Pick<Team, "id">>;
+    triageResponsibilityTeam?: Maybe<{ __typename?: "Team" } & Pick<Team, "id">>;
     toAssignee?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
     fromAssignee?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
     triageResponsibilityNotifiedUsers?: Maybe<
@@ -24853,6 +25098,33 @@ export type WebhookFragment = { __typename: "Webhook" } & Pick<
     creator?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
   };
 
+export type WelcomeMessageFragment = { __typename: "WelcomeMessage" } & Pick<
+  WelcomeMessage,
+  "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+> & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> };
+
+export type WelcomeMessageNotificationFragment = { __typename: "WelcomeMessageNotification" } & Pick<
+  WelcomeMessageNotification,
+  | "type"
+  | "welcomeMessageId"
+  | "category"
+  | "updatedAt"
+  | "emailedAt"
+  | "readAt"
+  | "unsnoozedAt"
+  | "archivedAt"
+  | "createdAt"
+  | "snoozedUntilAt"
+  | "id"
+> & {
+    botActor?: Maybe<
+      { __typename: "ActorBot" } & Pick<ActorBot, "avatarUrl" | "name" | "userDisplayName" | "subType" | "type" | "id">
+    >;
+    externalUserActor?: Maybe<{ __typename?: "ExternalUser" } & Pick<ExternalUser, "id">>;
+    actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+    user: { __typename?: "User" } & Pick<User, "id">;
+  };
+
 export type AiPromptRulesFragment = { __typename: "AiPromptRules" } & Pick<
   AiPromptRules,
   "updatedAt" | "archivedAt" | "createdAt" | "id"
@@ -25129,6 +25401,12 @@ export type InitiativeFragment = { __typename: "Initiative" } & Pick<
           issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
           projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
           project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+          welcomeMessage?: Maybe<
+            { __typename: "WelcomeMessage" } & Pick<
+              WelcomeMessage,
+              "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+            > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+          >;
         }
     >;
     lastUpdate?: Maybe<{ __typename?: "InitiativeUpdate" } & Pick<InitiativeUpdate, "id">>;
@@ -28021,6 +28299,11 @@ export type AsksChannelConnectPayloadFragment = { __typename: "AsksChannelConnec
     > & { teams: Array<{ __typename: "SlackAsksTeamSettings" } & Pick<SlackAsksTeamSettings, "id" | "hasDefaultAsk">> };
   };
 
+export type AsksWebSettingsPayloadFragment = { __typename: "AsksWebSettingsPayload" } & Pick<
+  AsksWebSettingsPayload,
+  "lastSyncId" | "success"
+> & { asksWebSettings: { __typename?: "AsksWebSettings" } & Pick<AsksWebSettings, "id"> };
+
 export type AttachmentConnectionFragment = { __typename: "AttachmentConnection" } & {
   nodes: Array<
     { __typename: "Attachment" } & Pick<
@@ -28243,6 +28526,12 @@ export type CommentConnectionFragment = { __typename: "CommentConnection" } & {
               issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
               projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
               project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+              welcomeMessage?: Maybe<
+                { __typename: "WelcomeMessage" } & Pick<
+                  WelcomeMessage,
+                  "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+              >;
             }
         >;
         syncedWith?: Maybe<
@@ -28982,7 +29271,7 @@ export type GitHubEnterpriseServerPayloadFragment = { __typename: "GitHubEnterpr
 
 export type GitLabIntegrationCreatePayloadFragment = { __typename: "GitLabIntegrationCreatePayload" } & Pick<
   GitLabIntegrationCreatePayload,
-  "lastSyncId" | "webhookSecret" | "success"
+  "error" | "errorResponseBody" | "errorResponseHeaders" | "lastSyncId" | "webhookSecret" | "success"
 > & { integration?: Maybe<{ __typename?: "Integration" } & Pick<Integration, "id">> };
 
 export type GitLabTestConnectionPayloadFragment = { __typename: "GitLabTestConnectionPayload" } & Pick<
@@ -29043,6 +29332,12 @@ export type InitiativeConnectionFragment = { __typename: "InitiativeConnection" 
               issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
               projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
               project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+              welcomeMessage?: Maybe<
+                { __typename: "WelcomeMessage" } & Pick<
+                  WelcomeMessage,
+                  "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+              >;
             }
         >;
         lastUpdate?: Maybe<{ __typename?: "InitiativeUpdate" } & Pick<InitiativeUpdate, "id">>;
@@ -29447,6 +29742,8 @@ export type IssueHistoryConnectionFragment = { __typename: "IssueHistoryConnecti
       | "triageResponsibilityAutoAssigned"
       | "addedLabelIds"
       | "removedLabelIds"
+      | "toSlaBreachesAt"
+      | "fromSlaBreachesAt"
       | "attachmentId"
       | "customerNeedId"
       | "toCycleId"
@@ -29466,6 +29763,10 @@ export type IssueHistoryConnectionFragment = { __typename: "IssueHistoryConnecti
       | "updatedAt"
       | "archivedAt"
       | "createdAt"
+      | "toSlaStartedAt"
+      | "fromSlaStartedAt"
+      | "toSlaType"
+      | "fromSlaType"
       | "id"
       | "fromDueDate"
       | "toDueDate"
@@ -29475,6 +29776,8 @@ export type IssueHistoryConnectionFragment = { __typename: "IssueHistoryConnecti
       | "toPriority"
       | "fromTitle"
       | "toTitle"
+      | "fromSlaBreached"
+      | "toSlaBreached"
       | "archived"
       | "autoArchived"
       | "autoClosed"
@@ -29644,12 +29947,15 @@ export type IssueHistoryConnectionFragment = { __typename: "IssueHistoryConnecti
         toConvertedProject?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
         fromParent?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
         toParent?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
+        fromProjectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
+        toProjectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
         fromProject?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
         toProject?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
         fromState?: Maybe<{ __typename?: "WorkflowState" } & Pick<WorkflowState, "id">>;
         toState?: Maybe<{ __typename?: "WorkflowState" } & Pick<WorkflowState, "id">>;
         fromTeam?: Maybe<{ __typename?: "Team" } & Pick<Team, "id">>;
         toTeam?: Maybe<{ __typename?: "Team" } & Pick<Team, "id">>;
+        triageResponsibilityTeam?: Maybe<{ __typename?: "Team" } & Pick<Team, "id">>;
         toAssignee?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
         fromAssignee?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
         triageResponsibilityNotifiedUsers?: Maybe<
@@ -30344,6 +30650,13 @@ type Node_ViewPreferences_Fragment = { __typename: "ViewPreferences" } & Pick<Vi
 
 type Node_Webhook_Fragment = { __typename: "Webhook" } & Pick<Webhook, "id">;
 
+type Node_WelcomeMessage_Fragment = { __typename: "WelcomeMessage" } & Pick<WelcomeMessage, "id">;
+
+type Node_WelcomeMessageNotification_Fragment = { __typename: "WelcomeMessageNotification" } & Pick<
+  WelcomeMessageNotification,
+  "id"
+>;
+
 type Node_WorkflowDefinition_Fragment = { __typename: "WorkflowDefinition" } & Pick<WorkflowDefinition, "id">;
 
 type Node_WorkflowState_Fragment = { __typename: "WorkflowState" } & Pick<WorkflowState, "id">;
@@ -30447,6 +30760,8 @@ export type NodeFragment =
   | Node_UserSettings_Fragment
   | Node_ViewPreferences_Fragment
   | Node_Webhook_Fragment
+  | Node_WelcomeMessage_Fragment
+  | Node_WelcomeMessageNotification_Fragment
   | Node_WorkflowDefinition_Fragment
   | Node_WorkflowState_Fragment;
 
@@ -30887,6 +31202,30 @@ export type NotificationBatchActionPayloadFragment = { __typename: "Notification
             actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
             user: { __typename?: "User" } & Pick<User, "id">;
           })
+      | ({ __typename: "WelcomeMessageNotification" } & Pick<
+          WelcomeMessageNotification,
+          | "type"
+          | "category"
+          | "updatedAt"
+          | "emailedAt"
+          | "readAt"
+          | "unsnoozedAt"
+          | "archivedAt"
+          | "createdAt"
+          | "snoozedUntilAt"
+          | "id"
+          | "welcomeMessageId"
+        > & {
+            botActor?: Maybe<
+              { __typename: "ActorBot" } & Pick<
+                ActorBot,
+                "avatarUrl" | "name" | "userDisplayName" | "subType" | "type" | "id"
+              >
+            >;
+            externalUserActor?: Maybe<{ __typename?: "ExternalUser" } & Pick<ExternalUser, "id">>;
+            actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+            user: { __typename?: "User" } & Pick<User, "id">;
+          })
     >;
   };
 
@@ -31265,6 +31604,30 @@ export type NotificationConnectionFragment = { __typename: "NotificationConnecti
         | "id"
         | "pullRequestCommentId"
         | "pullRequestId"
+      > & {
+          botActor?: Maybe<
+            { __typename: "ActorBot" } & Pick<
+              ActorBot,
+              "avatarUrl" | "name" | "userDisplayName" | "subType" | "type" | "id"
+            >
+          >;
+          externalUserActor?: Maybe<{ __typename?: "ExternalUser" } & Pick<ExternalUser, "id">>;
+          actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+          user: { __typename?: "User" } & Pick<User, "id">;
+        })
+    | ({ __typename: "WelcomeMessageNotification" } & Pick<
+        WelcomeMessageNotification,
+        | "type"
+        | "category"
+        | "updatedAt"
+        | "emailedAt"
+        | "readAt"
+        | "unsnoozedAt"
+        | "archivedAt"
+        | "createdAt"
+        | "snoozedUntilAt"
+        | "id"
+        | "welcomeMessageId"
       > & {
           botActor?: Maybe<
             { __typename: "ActorBot" } & Pick<
@@ -31719,6 +32082,30 @@ export type NotificationPayloadFragment = { __typename: "NotificationPayload" } 
             externalUserActor?: Maybe<{ __typename?: "ExternalUser" } & Pick<ExternalUser, "id">>;
             actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
             user: { __typename?: "User" } & Pick<User, "id">;
+          })
+      | ({ __typename: "WelcomeMessageNotification" } & Pick<
+          WelcomeMessageNotification,
+          | "type"
+          | "category"
+          | "updatedAt"
+          | "emailedAt"
+          | "readAt"
+          | "unsnoozedAt"
+          | "archivedAt"
+          | "createdAt"
+          | "snoozedUntilAt"
+          | "id"
+          | "welcomeMessageId"
+        > & {
+            botActor?: Maybe<
+              { __typename: "ActorBot" } & Pick<
+                ActorBot,
+                "avatarUrl" | "name" | "userDisplayName" | "subType" | "type" | "id"
+              >
+            >;
+            externalUserActor?: Maybe<{ __typename?: "ExternalUser" } & Pick<ExternalUser, "id">>;
+            actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+            user: { __typename?: "User" } & Pick<User, "id">;
           });
   };
 
@@ -32124,6 +32511,12 @@ export type ProjectConnectionFragment = { __typename: "ProjectConnection" } & {
               issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
               projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
               project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+              welcomeMessage?: Maybe<
+                { __typename: "WelcomeMessage" } & Pick<
+                  WelcomeMessage,
+                  "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+              >;
             }
         >;
         lastUpdate?: Maybe<{ __typename?: "ProjectUpdate" } & Pick<ProjectUpdate, "id">>;
@@ -32212,6 +32605,12 @@ export type ProjectMilestoneConnectionFragment = { __typename: "ProjectMilestone
               issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
               projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
               project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+              welcomeMessage?: Maybe<
+                { __typename: "WelcomeMessage" } & Pick<
+                  WelcomeMessage,
+                  "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+              >;
             }
         >;
         project: { __typename?: "Project" } & Pick<Project, "id">;
@@ -32359,6 +32758,12 @@ export type ProjectSearchPayloadFragment = { __typename: "ProjectSearchPayload" 
                 issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                 projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                 project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                welcomeMessage?: Maybe<
+                  { __typename: "WelcomeMessage" } & Pick<
+                    WelcomeMessage,
+                    "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                  > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                >;
               }
           >;
           lastUpdate?: Maybe<{ __typename?: "ProjectUpdate" } & Pick<ProjectUpdate, "id">>;
@@ -32440,6 +32845,12 @@ export type ProjectSearchResultFragment = { __typename: "ProjectSearchResult" } 
           issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
           projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
           project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+          welcomeMessage?: Maybe<
+            { __typename: "WelcomeMessage" } & Pick<
+              WelcomeMessage,
+              "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+            > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+          >;
         }
     >;
     lastUpdate?: Maybe<{ __typename?: "ProjectUpdate" } & Pick<ProjectUpdate, "id">>;
@@ -33815,6 +34226,12 @@ export type AttachmentIssue_CommentsQuery = { __typename?: "Query" } & {
                   issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                   projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                   project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                  welcomeMessage?: Maybe<
+                    { __typename: "WelcomeMessage" } & Pick<
+                      WelcomeMessage,
+                      "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                    > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                  >;
                 }
             >;
             syncedWith?: Maybe<
@@ -34030,6 +34447,8 @@ export type AttachmentIssue_HistoryQuery = { __typename?: "Query" } & {
           | "triageResponsibilityAutoAssigned"
           | "addedLabelIds"
           | "removedLabelIds"
+          | "toSlaBreachesAt"
+          | "fromSlaBreachesAt"
           | "attachmentId"
           | "customerNeedId"
           | "toCycleId"
@@ -34049,6 +34468,10 @@ export type AttachmentIssue_HistoryQuery = { __typename?: "Query" } & {
           | "updatedAt"
           | "archivedAt"
           | "createdAt"
+          | "toSlaStartedAt"
+          | "fromSlaStartedAt"
+          | "toSlaType"
+          | "fromSlaType"
           | "id"
           | "fromDueDate"
           | "toDueDate"
@@ -34058,6 +34481,8 @@ export type AttachmentIssue_HistoryQuery = { __typename?: "Query" } & {
           | "toPriority"
           | "fromTitle"
           | "toTitle"
+          | "fromSlaBreached"
+          | "toSlaBreached"
           | "archived"
           | "autoArchived"
           | "autoClosed"
@@ -34227,12 +34652,15 @@ export type AttachmentIssue_HistoryQuery = { __typename?: "Query" } & {
             toConvertedProject?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
             fromParent?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
             toParent?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
+            fromProjectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
+            toProjectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
             fromProject?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
             toProject?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
             fromState?: Maybe<{ __typename?: "WorkflowState" } & Pick<WorkflowState, "id">>;
             toState?: Maybe<{ __typename?: "WorkflowState" } & Pick<WorkflowState, "id">>;
             fromTeam?: Maybe<{ __typename?: "Team" } & Pick<Team, "id">>;
             toTeam?: Maybe<{ __typename?: "Team" } & Pick<Team, "id">>;
+            triageResponsibilityTeam?: Maybe<{ __typename?: "Team" } & Pick<Team, "id">>;
             toAssignee?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
             fromAssignee?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
             triageResponsibilityNotifiedUsers?: Maybe<
@@ -34838,6 +35266,12 @@ export type CommentQuery = { __typename?: "Query" } & {
             issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
             projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
             project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+            welcomeMessage?: Maybe<
+              { __typename: "WelcomeMessage" } & Pick<
+                WelcomeMessage,
+                "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+              > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+            >;
           }
       >;
       syncedWith?: Maybe<
@@ -34966,6 +35400,12 @@ export type Comment_ChildrenQuery = { __typename?: "Query" } & {
                   issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                   projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                   project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                  welcomeMessage?: Maybe<
+                    { __typename: "WelcomeMessage" } & Pick<
+                      WelcomeMessage,
+                      "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                    > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                  >;
                 }
             >;
             syncedWith?: Maybe<
@@ -35163,6 +35603,12 @@ export type Comment_DocumentContentQuery = { __typename?: "Query" } & {
           issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
           projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
           project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+          welcomeMessage?: Maybe<
+            { __typename: "WelcomeMessage" } & Pick<
+              WelcomeMessage,
+              "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+            > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+          >;
         }
     >;
   };
@@ -35181,6 +35627,26 @@ export type Comment_DocumentContent_AiPromptRulesQuery = { __typename?: "Query" 
           { __typename: "AiPromptRules" } & Pick<AiPromptRules, "updatedAt" | "archivedAt" | "createdAt" | "id"> & {
               updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
             }
+        >;
+      }
+    >;
+  };
+};
+
+export type Comment_DocumentContent_WelcomeMessageQueryVariables = Exact<{
+  hash?: InputMaybe<Scalars["String"]>;
+  id?: InputMaybe<Scalars["String"]>;
+}>;
+
+export type Comment_DocumentContent_WelcomeMessageQuery = { __typename?: "Query" } & {
+  comment: { __typename?: "Comment" } & {
+    documentContent?: Maybe<
+      { __typename?: "DocumentContent" } & {
+        welcomeMessage?: Maybe<
+          { __typename: "WelcomeMessage" } & Pick<
+            WelcomeMessage,
+            "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+          > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
         >;
       }
     >;
@@ -35277,6 +35743,12 @@ export type CommentsQuery = { __typename?: "Query" } & {
                 issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                 projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                 project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                welcomeMessage?: Maybe<
+                  { __typename: "WelcomeMessage" } & Pick<
+                    WelcomeMessage,
+                    "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                  > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                >;
               }
           >;
           syncedWith?: Maybe<
@@ -35449,6 +35921,12 @@ export type CustomView_InitiativesQuery = { __typename?: "Query" } & {
                   issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                   projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                   project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                  welcomeMessage?: Maybe<
+                    { __typename: "WelcomeMessage" } & Pick<
+                      WelcomeMessage,
+                      "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                    > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                  >;
                 }
             >;
             lastUpdate?: Maybe<{ __typename?: "InitiativeUpdate" } & Pick<InitiativeUpdate, "id">>;
@@ -35705,6 +36183,12 @@ export type CustomView_ProjectsQuery = { __typename?: "Query" } & {
                   issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                   projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                   project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                  welcomeMessage?: Maybe<
+                    { __typename: "WelcomeMessage" } & Pick<
+                      WelcomeMessage,
+                      "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                    > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                  >;
                 }
             >;
             lastUpdate?: Maybe<{ __typename?: "ProjectUpdate" } & Pick<ProjectUpdate, "id">>;
@@ -36557,6 +37041,12 @@ export type Document_CommentsQuery = { __typename?: "Query" } & {
                   issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                   projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                   project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                  welcomeMessage?: Maybe<
+                    { __typename: "WelcomeMessage" } & Pick<
+                      WelcomeMessage,
+                      "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                    > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                  >;
                 }
             >;
             syncedWith?: Maybe<
@@ -37013,6 +37503,12 @@ export type InitiativeQuery = { __typename?: "Query" } & {
             issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
             projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
             project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+            welcomeMessage?: Maybe<
+              { __typename: "WelcomeMessage" } & Pick<
+                WelcomeMessage,
+                "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+              > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+            >;
           }
       >;
       lastUpdate?: Maybe<{ __typename?: "InitiativeUpdate" } & Pick<InitiativeUpdate, "id">>;
@@ -37042,6 +37538,12 @@ export type Initiative_DocumentContentQuery = { __typename?: "Query" } & {
           issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
           projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
           project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+          welcomeMessage?: Maybe<
+            { __typename: "WelcomeMessage" } & Pick<
+              WelcomeMessage,
+              "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+            > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+          >;
         }
     >;
   };
@@ -37059,6 +37561,25 @@ export type Initiative_DocumentContent_AiPromptRulesQuery = { __typename?: "Quer
           { __typename: "AiPromptRules" } & Pick<AiPromptRules, "updatedAt" | "archivedAt" | "createdAt" | "id"> & {
               updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
             }
+        >;
+      }
+    >;
+  };
+};
+
+export type Initiative_DocumentContent_WelcomeMessageQueryVariables = Exact<{
+  id: Scalars["String"];
+}>;
+
+export type Initiative_DocumentContent_WelcomeMessageQuery = { __typename?: "Query" } & {
+  initiative: { __typename?: "Initiative" } & {
+    documentContent?: Maybe<
+      { __typename?: "DocumentContent" } & {
+        welcomeMessage?: Maybe<
+          { __typename: "WelcomeMessage" } & Pick<
+            WelcomeMessage,
+            "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+          > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
         >;
       }
     >;
@@ -37305,6 +37826,12 @@ export type Initiative_ProjectsQuery = { __typename?: "Query" } & {
                   issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                   projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                   project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                  welcomeMessage?: Maybe<
+                    { __typename: "WelcomeMessage" } & Pick<
+                      WelcomeMessage,
+                      "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                    > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                  >;
                 }
             >;
             lastUpdate?: Maybe<{ __typename?: "ProjectUpdate" } & Pick<ProjectUpdate, "id">>;
@@ -37386,6 +37913,12 @@ export type Initiative_SubInitiativesQuery = { __typename?: "Query" } & {
                   issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                   projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                   project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                  welcomeMessage?: Maybe<
+                    { __typename: "WelcomeMessage" } & Pick<
+                      WelcomeMessage,
+                      "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                    > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                  >;
                 }
             >;
             lastUpdate?: Maybe<{ __typename?: "InitiativeUpdate" } & Pick<InitiativeUpdate, "id">>;
@@ -37593,6 +38126,12 @@ export type InitiativeUpdate_CommentsQuery = { __typename?: "Query" } & {
                   issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                   projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                   project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                  welcomeMessage?: Maybe<
+                    { __typename: "WelcomeMessage" } & Pick<
+                      WelcomeMessage,
+                      "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                    > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                  >;
                 }
             >;
             syncedWith?: Maybe<
@@ -37758,6 +38297,12 @@ export type InitiativesQuery = { __typename?: "Query" } & {
                 issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                 projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                 project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                welcomeMessage?: Maybe<
+                  { __typename: "WelcomeMessage" } & Pick<
+                    WelcomeMessage,
+                    "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                  > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                >;
               }
           >;
           lastUpdate?: Maybe<{ __typename?: "InitiativeUpdate" } & Pick<InitiativeUpdate, "id">>;
@@ -38240,6 +38785,12 @@ export type Issue_CommentsQuery = { __typename?: "Query" } & {
                   issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                   projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                   project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                  welcomeMessage?: Maybe<
+                    { __typename: "WelcomeMessage" } & Pick<
+                      WelcomeMessage,
+                      "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                    > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                  >;
                 }
             >;
             syncedWith?: Maybe<
@@ -38455,6 +39006,8 @@ export type Issue_HistoryQuery = { __typename?: "Query" } & {
           | "triageResponsibilityAutoAssigned"
           | "addedLabelIds"
           | "removedLabelIds"
+          | "toSlaBreachesAt"
+          | "fromSlaBreachesAt"
           | "attachmentId"
           | "customerNeedId"
           | "toCycleId"
@@ -38474,6 +39027,10 @@ export type Issue_HistoryQuery = { __typename?: "Query" } & {
           | "updatedAt"
           | "archivedAt"
           | "createdAt"
+          | "toSlaStartedAt"
+          | "fromSlaStartedAt"
+          | "toSlaType"
+          | "fromSlaType"
           | "id"
           | "fromDueDate"
           | "toDueDate"
@@ -38483,6 +39040,8 @@ export type Issue_HistoryQuery = { __typename?: "Query" } & {
           | "toPriority"
           | "fromTitle"
           | "toTitle"
+          | "fromSlaBreached"
+          | "toSlaBreached"
           | "archived"
           | "autoArchived"
           | "autoClosed"
@@ -38652,12 +39211,15 @@ export type Issue_HistoryQuery = { __typename?: "Query" } & {
             toConvertedProject?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
             fromParent?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
             toParent?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
+            fromProjectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
+            toProjectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
             fromProject?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
             toProject?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
             fromState?: Maybe<{ __typename?: "WorkflowState" } & Pick<WorkflowState, "id">>;
             toState?: Maybe<{ __typename?: "WorkflowState" } & Pick<WorkflowState, "id">>;
             fromTeam?: Maybe<{ __typename?: "Team" } & Pick<Team, "id">>;
             toTeam?: Maybe<{ __typename?: "Team" } & Pick<Team, "id">>;
+            triageResponsibilityTeam?: Maybe<{ __typename?: "Team" } & Pick<Team, "id">>;
             toAssignee?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
             fromAssignee?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
             triageResponsibilityNotifiedUsers?: Maybe<
@@ -39883,6 +40445,12 @@ export type IssueVcsBranchSearch_CommentsQuery = { __typename?: "Query" } & {
                     issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                     projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                     project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                    welcomeMessage?: Maybe<
+                      { __typename: "WelcomeMessage" } & Pick<
+                        WelcomeMessage,
+                        "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                      > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                    >;
                   }
               >;
               syncedWith?: Maybe<
@@ -40106,6 +40674,8 @@ export type IssueVcsBranchSearch_HistoryQuery = { __typename?: "Query" } & {
             | "triageResponsibilityAutoAssigned"
             | "addedLabelIds"
             | "removedLabelIds"
+            | "toSlaBreachesAt"
+            | "fromSlaBreachesAt"
             | "attachmentId"
             | "customerNeedId"
             | "toCycleId"
@@ -40125,6 +40695,10 @@ export type IssueVcsBranchSearch_HistoryQuery = { __typename?: "Query" } & {
             | "updatedAt"
             | "archivedAt"
             | "createdAt"
+            | "toSlaStartedAt"
+            | "fromSlaStartedAt"
+            | "toSlaType"
+            | "fromSlaType"
             | "id"
             | "fromDueDate"
             | "toDueDate"
@@ -40134,6 +40708,8 @@ export type IssueVcsBranchSearch_HistoryQuery = { __typename?: "Query" } & {
             | "toPriority"
             | "fromTitle"
             | "toTitle"
+            | "fromSlaBreached"
+            | "toSlaBreached"
             | "archived"
             | "autoArchived"
             | "autoClosed"
@@ -40306,12 +40882,15 @@ export type IssueVcsBranchSearch_HistoryQuery = { __typename?: "Query" } & {
               toConvertedProject?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
               fromParent?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
               toParent?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
+              fromProjectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
+              toProjectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
               fromProject?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
               toProject?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
               fromState?: Maybe<{ __typename?: "WorkflowState" } & Pick<WorkflowState, "id">>;
               toState?: Maybe<{ __typename?: "WorkflowState" } & Pick<WorkflowState, "id">>;
               fromTeam?: Maybe<{ __typename?: "Team" } & Pick<Team, "id">>;
               toTeam?: Maybe<{ __typename?: "Team" } & Pick<Team, "id">>;
+              triageResponsibilityTeam?: Maybe<{ __typename?: "Team" } & Pick<Team, "id">>;
               toAssignee?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
               fromAssignee?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
               triageResponsibilityNotifiedUsers?: Maybe<
@@ -41121,6 +41700,30 @@ export type NotificationQuery = { __typename?: "Query" } & {
           externalUserActor?: Maybe<{ __typename?: "ExternalUser" } & Pick<ExternalUser, "id">>;
           actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
           user: { __typename?: "User" } & Pick<User, "id">;
+        })
+    | ({ __typename: "WelcomeMessageNotification" } & Pick<
+        WelcomeMessageNotification,
+        | "type"
+        | "category"
+        | "updatedAt"
+        | "emailedAt"
+        | "readAt"
+        | "unsnoozedAt"
+        | "archivedAt"
+        | "createdAt"
+        | "snoozedUntilAt"
+        | "id"
+        | "welcomeMessageId"
+      > & {
+          botActor?: Maybe<
+            { __typename: "ActorBot" } & Pick<
+              ActorBot,
+              "avatarUrl" | "name" | "userDisplayName" | "subType" | "type" | "id"
+            >
+          >;
+          externalUserActor?: Maybe<{ __typename?: "ExternalUser" } & Pick<ExternalUser, "id">>;
+          actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+          user: { __typename?: "User" } & Pick<User, "id">;
         });
 };
 
@@ -41821,6 +42424,30 @@ export type NotificationsQuery = { __typename?: "Query" } & {
             actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
             user: { __typename?: "User" } & Pick<User, "id">;
           })
+      | ({ __typename: "WelcomeMessageNotification" } & Pick<
+          WelcomeMessageNotification,
+          | "type"
+          | "category"
+          | "updatedAt"
+          | "emailedAt"
+          | "readAt"
+          | "unsnoozedAt"
+          | "archivedAt"
+          | "createdAt"
+          | "snoozedUntilAt"
+          | "id"
+          | "welcomeMessageId"
+        > & {
+            botActor?: Maybe<
+              { __typename: "ActorBot" } & Pick<
+                ActorBot,
+                "avatarUrl" | "name" | "userDisplayName" | "subType" | "type" | "id"
+              >
+            >;
+            externalUserActor?: Maybe<{ __typename?: "ExternalUser" } & Pick<ExternalUser, "id">>;
+            actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+            user: { __typename?: "User" } & Pick<User, "id">;
+          })
     >;
     pageInfo: { __typename: "PageInfo" } & Pick<
       PageInfo,
@@ -42388,6 +43015,12 @@ export type ProjectQuery = { __typename?: "Query" } & {
             issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
             projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
             project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+            welcomeMessage?: Maybe<
+              { __typename: "WelcomeMessage" } & Pick<
+                WelcomeMessage,
+                "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+              > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+            >;
           }
       >;
       lastUpdate?: Maybe<{ __typename?: "ProjectUpdate" } & Pick<ProjectUpdate, "id">>;
@@ -42468,6 +43101,12 @@ export type Project_CommentsQuery = { __typename?: "Query" } & {
                   issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                   projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                   project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                  welcomeMessage?: Maybe<
+                    { __typename: "WelcomeMessage" } & Pick<
+                      WelcomeMessage,
+                      "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                    > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                  >;
                 }
             >;
             syncedWith?: Maybe<
@@ -42542,6 +43181,12 @@ export type Project_DocumentContentQuery = { __typename?: "Query" } & {
           issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
           projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
           project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+          welcomeMessage?: Maybe<
+            { __typename: "WelcomeMessage" } & Pick<
+              WelcomeMessage,
+              "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+            > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+          >;
         }
     >;
   };
@@ -42559,6 +43204,25 @@ export type Project_DocumentContent_AiPromptRulesQuery = { __typename?: "Query" 
           { __typename: "AiPromptRules" } & Pick<AiPromptRules, "updatedAt" | "archivedAt" | "createdAt" | "id"> & {
               updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
             }
+        >;
+      }
+    >;
+  };
+};
+
+export type Project_DocumentContent_WelcomeMessageQueryVariables = Exact<{
+  id: Scalars["String"];
+}>;
+
+export type Project_DocumentContent_WelcomeMessageQuery = { __typename?: "Query" } & {
+  project: { __typename?: "Project" } & {
+    documentContent?: Maybe<
+      { __typename?: "DocumentContent" } & {
+        welcomeMessage?: Maybe<
+          { __typename: "WelcomeMessage" } & Pick<
+            WelcomeMessage,
+            "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+          > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
         >;
       }
     >;
@@ -42760,6 +43424,12 @@ export type Project_InitiativesQuery = { __typename?: "Query" } & {
                   issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                   projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                   project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                  welcomeMessage?: Maybe<
+                    { __typename: "WelcomeMessage" } & Pick<
+                      WelcomeMessage,
+                      "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                    > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                  >;
                 }
             >;
             lastUpdate?: Maybe<{ __typename?: "InitiativeUpdate" } & Pick<InitiativeUpdate, "id">>;
@@ -43124,6 +43794,12 @@ export type Project_ProjectMilestonesQuery = { __typename?: "Query" } & {
                   issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                   projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                   project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                  welcomeMessage?: Maybe<
+                    { __typename: "WelcomeMessage" } & Pick<
+                      WelcomeMessage,
+                      "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                    > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                  >;
                 }
             >;
             project: { __typename?: "Project" } & Pick<Project, "id">;
@@ -43463,6 +44139,12 @@ export type ProjectLabel_ProjectsQuery = { __typename?: "Query" } & {
                   issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                   projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                   project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                  welcomeMessage?: Maybe<
+                    { __typename: "WelcomeMessage" } & Pick<
+                      WelcomeMessage,
+                      "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                    > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                  >;
                 }
             >;
             lastUpdate?: Maybe<{ __typename?: "ProjectUpdate" } & Pick<ProjectUpdate, "id">>;
@@ -43544,6 +44226,12 @@ export type ProjectMilestoneQuery = { __typename?: "Query" } & {
             issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
             projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
             project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+            welcomeMessage?: Maybe<
+              { __typename: "WelcomeMessage" } & Pick<
+                WelcomeMessage,
+                "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+              > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+            >;
           }
       >;
       project: { __typename?: "Project" } & Pick<Project, "id">;
@@ -43571,6 +44259,12 @@ export type ProjectMilestone_DocumentContentQuery = { __typename?: "Query" } & {
           issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
           projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
           project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+          welcomeMessage?: Maybe<
+            { __typename: "WelcomeMessage" } & Pick<
+              WelcomeMessage,
+              "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+            > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+          >;
         }
     >;
   };
@@ -43588,6 +44282,25 @@ export type ProjectMilestone_DocumentContent_AiPromptRulesQuery = { __typename?:
           { __typename: "AiPromptRules" } & Pick<AiPromptRules, "updatedAt" | "archivedAt" | "createdAt" | "id"> & {
               updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
             }
+        >;
+      }
+    >;
+  };
+};
+
+export type ProjectMilestone_DocumentContent_WelcomeMessageQueryVariables = Exact<{
+  id: Scalars["String"];
+}>;
+
+export type ProjectMilestone_DocumentContent_WelcomeMessageQuery = { __typename?: "Query" } & {
+  projectMilestone: { __typename?: "ProjectMilestone" } & {
+    documentContent?: Maybe<
+      { __typename?: "DocumentContent" } & {
+        welcomeMessage?: Maybe<
+          { __typename: "WelcomeMessage" } & Pick<
+            WelcomeMessage,
+            "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+          > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
         >;
       }
     >;
@@ -43757,6 +44470,12 @@ export type ProjectMilestonesQuery = { __typename?: "Query" } & {
                 issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                 projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                 project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                welcomeMessage?: Maybe<
+                  { __typename: "WelcomeMessage" } & Pick<
+                    WelcomeMessage,
+                    "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                  > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                >;
               }
           >;
           project: { __typename?: "Project" } & Pick<Project, "id">;
@@ -43975,6 +44694,12 @@ export type ProjectUpdate_CommentsQuery = { __typename?: "Query" } & {
                   issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                   projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                   project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                  welcomeMessage?: Maybe<
+                    { __typename: "WelcomeMessage" } & Pick<
+                      WelcomeMessage,
+                      "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                    > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                  >;
                 }
             >;
             syncedWith?: Maybe<
@@ -44158,6 +44883,12 @@ export type ProjectsQuery = { __typename?: "Query" } & {
                 issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                 projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                 project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                welcomeMessage?: Maybe<
+                  { __typename: "WelcomeMessage" } & Pick<
+                    WelcomeMessage,
+                    "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                  > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                >;
               }
           >;
           lastUpdate?: Maybe<{ __typename?: "ProjectUpdate" } & Pick<ProjectUpdate, "id">>;
@@ -44291,6 +45022,12 @@ export type Roadmap_ProjectsQuery = { __typename?: "Query" } & {
                   issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                   projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                   project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                  welcomeMessage?: Maybe<
+                    { __typename: "WelcomeMessage" } & Pick<
+                      WelcomeMessage,
+                      "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                    > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                  >;
                 }
             >;
             lastUpdate?: Maybe<{ __typename?: "ProjectUpdate" } & Pick<ProjectUpdate, "id">>;
@@ -44692,6 +45429,12 @@ export type SearchProjectsQuery = { __typename?: "Query" } & {
                   issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                   projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                   project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                  welcomeMessage?: Maybe<
+                    { __typename: "WelcomeMessage" } & Pick<
+                      WelcomeMessage,
+                      "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                    > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                  >;
                 }
             >;
             lastUpdate?: Maybe<{ __typename?: "ProjectUpdate" } & Pick<ProjectUpdate, "id">>;
@@ -45258,6 +46001,12 @@ export type Team_ProjectsQuery = { __typename?: "Query" } & {
                   issue?: Maybe<{ __typename?: "Issue" } & Pick<Issue, "id">>;
                   projectMilestone?: Maybe<{ __typename?: "ProjectMilestone" } & Pick<ProjectMilestone, "id">>;
                   project?: Maybe<{ __typename?: "Project" } & Pick<Project, "id">>;
+                  welcomeMessage?: Maybe<
+                    { __typename: "WelcomeMessage" } & Pick<
+                      WelcomeMessage,
+                      "updatedAt" | "archivedAt" | "createdAt" | "title" | "id" | "enabled"
+                    > & { updatedBy?: Maybe<{ __typename?: "User" } & Pick<User, "id">> }
+                  >;
                 }
             >;
             lastUpdate?: Maybe<{ __typename?: "ProjectUpdate" } & Pick<ProjectUpdate, "id">>;
@@ -48030,6 +48779,31 @@ export type AirbyteIntegrationConnectMutation = { __typename?: "Mutation" } & {
   > & { integration?: Maybe<{ __typename?: "Integration" } & Pick<Integration, "id">> };
 };
 
+export type CreateAsksWebSettingsMutationVariables = Exact<{
+  emailIntakeAddress?: InputMaybe<AsksWebSettingsEmailIntakeAddressInput>;
+  input: AsksWebSettingsCreateInput;
+}>;
+
+export type CreateAsksWebSettingsMutation = { __typename?: "Mutation" } & {
+  asksWebSettingsCreate: { __typename: "AsksWebSettingsPayload" } & Pick<
+    AsksWebSettingsPayload,
+    "lastSyncId" | "success"
+  > & { asksWebSettings: { __typename?: "AsksWebSettings" } & Pick<AsksWebSettings, "id"> };
+};
+
+export type UpdateAsksWebSettingsMutationVariables = Exact<{
+  emailIntakeAddress?: InputMaybe<AsksWebSettingsEmailIntakeAddressInput>;
+  id: Scalars["String"];
+  input: AsksWebSettingsUpdateInput;
+}>;
+
+export type UpdateAsksWebSettingsMutation = { __typename?: "Mutation" } & {
+  asksWebSettingsUpdate: { __typename: "AsksWebSettingsPayload" } & Pick<
+    AsksWebSettingsPayload,
+    "lastSyncId" | "success"
+  > & { asksWebSettings: { __typename?: "AsksWebSettings" } & Pick<AsksWebSettings, "id"> };
+};
+
 export type CreateAttachmentMutationVariables = Exact<{
   input: AttachmentCreateInput;
 }>;
@@ -49535,6 +50309,7 @@ export type CreateIntegrationGithubCommitMutation = { __typename?: "Mutation" } 
 export type IntegrationGithubConnectMutationVariables = Exact<{
   code: Scalars["String"];
   codeAccess?: InputMaybe<Scalars["Boolean"]>;
+  githubHost?: InputMaybe<Scalars["String"]>;
   installationId: Scalars["String"];
 }>;
 
@@ -49576,7 +50351,7 @@ export type IntegrationGitlabConnectMutationVariables = Exact<{
 export type IntegrationGitlabConnectMutation = { __typename?: "Mutation" } & {
   integrationGitlabConnect: { __typename: "GitLabIntegrationCreatePayload" } & Pick<
     GitLabIntegrationCreatePayload,
-    "lastSyncId" | "webhookSecret" | "success"
+    "error" | "errorResponseBody" | "errorResponseHeaders" | "lastSyncId" | "webhookSecret" | "success"
   > & { integration?: Maybe<{ __typename?: "Integration" } & Pick<Integration, "id">> };
 };
 
@@ -51148,6 +51923,30 @@ export type ArchiveNotificationMutation = { __typename?: "Mutation" } & {
               actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
               user: { __typename?: "User" } & Pick<User, "id">;
             })
+        | ({ __typename: "WelcomeMessageNotification" } & Pick<
+            WelcomeMessageNotification,
+            | "type"
+            | "category"
+            | "updatedAt"
+            | "emailedAt"
+            | "readAt"
+            | "unsnoozedAt"
+            | "archivedAt"
+            | "createdAt"
+            | "snoozedUntilAt"
+            | "id"
+            | "welcomeMessageId"
+          > & {
+              botActor?: Maybe<
+                { __typename: "ActorBot" } & Pick<
+                  ActorBot,
+                  "avatarUrl" | "name" | "userDisplayName" | "subType" | "type" | "id"
+                >
+              >;
+              externalUserActor?: Maybe<{ __typename?: "ExternalUser" } & Pick<ExternalUser, "id">>;
+              actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+              user: { __typename?: "User" } & Pick<User, "id">;
+            })
       >;
     };
 };
@@ -51583,6 +52382,30 @@ export type NotificationArchiveAllMutation = { __typename?: "Mutation" } & {
             | "id"
             | "pullRequestCommentId"
             | "pullRequestId"
+          > & {
+              botActor?: Maybe<
+                { __typename: "ActorBot" } & Pick<
+                  ActorBot,
+                  "avatarUrl" | "name" | "userDisplayName" | "subType" | "type" | "id"
+                >
+              >;
+              externalUserActor?: Maybe<{ __typename?: "ExternalUser" } & Pick<ExternalUser, "id">>;
+              actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+              user: { __typename?: "User" } & Pick<User, "id">;
+            })
+        | ({ __typename: "WelcomeMessageNotification" } & Pick<
+            WelcomeMessageNotification,
+            | "type"
+            | "category"
+            | "updatedAt"
+            | "emailedAt"
+            | "readAt"
+            | "unsnoozedAt"
+            | "archivedAt"
+            | "createdAt"
+            | "snoozedUntilAt"
+            | "id"
+            | "welcomeMessageId"
           > & {
               botActor?: Maybe<
                 { __typename: "ActorBot" } & Pick<
@@ -52054,6 +52877,30 @@ export type NotificationMarkReadAllMutation = { __typename?: "Mutation" } & {
               actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
               user: { __typename?: "User" } & Pick<User, "id">;
             })
+        | ({ __typename: "WelcomeMessageNotification" } & Pick<
+            WelcomeMessageNotification,
+            | "type"
+            | "category"
+            | "updatedAt"
+            | "emailedAt"
+            | "readAt"
+            | "unsnoozedAt"
+            | "archivedAt"
+            | "createdAt"
+            | "snoozedUntilAt"
+            | "id"
+            | "welcomeMessageId"
+          > & {
+              botActor?: Maybe<
+                { __typename: "ActorBot" } & Pick<
+                  ActorBot,
+                  "avatarUrl" | "name" | "userDisplayName" | "subType" | "type" | "id"
+                >
+              >;
+              externalUserActor?: Maybe<{ __typename?: "ExternalUser" } & Pick<ExternalUser, "id">>;
+              actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+              user: { __typename?: "User" } & Pick<User, "id">;
+            })
       >;
     };
 };
@@ -52489,6 +53336,30 @@ export type NotificationMarkUnreadAllMutation = { __typename?: "Mutation" } & {
             | "id"
             | "pullRequestCommentId"
             | "pullRequestId"
+          > & {
+              botActor?: Maybe<
+                { __typename: "ActorBot" } & Pick<
+                  ActorBot,
+                  "avatarUrl" | "name" | "userDisplayName" | "subType" | "type" | "id"
+                >
+              >;
+              externalUserActor?: Maybe<{ __typename?: "ExternalUser" } & Pick<ExternalUser, "id">>;
+              actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+              user: { __typename?: "User" } & Pick<User, "id">;
+            })
+        | ({ __typename: "WelcomeMessageNotification" } & Pick<
+            WelcomeMessageNotification,
+            | "type"
+            | "category"
+            | "updatedAt"
+            | "emailedAt"
+            | "readAt"
+            | "unsnoozedAt"
+            | "archivedAt"
+            | "createdAt"
+            | "snoozedUntilAt"
+            | "id"
+            | "welcomeMessageId"
           > & {
               botActor?: Maybe<
                 { __typename: "ActorBot" } & Pick<
@@ -52936,6 +53807,30 @@ export type NotificationSnoozeAllMutation = { __typename?: "Mutation" } & {
             | "id"
             | "pullRequestCommentId"
             | "pullRequestId"
+          > & {
+              botActor?: Maybe<
+                { __typename: "ActorBot" } & Pick<
+                  ActorBot,
+                  "avatarUrl" | "name" | "userDisplayName" | "subType" | "type" | "id"
+                >
+              >;
+              externalUserActor?: Maybe<{ __typename?: "ExternalUser" } & Pick<ExternalUser, "id">>;
+              actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+              user: { __typename?: "User" } & Pick<User, "id">;
+            })
+        | ({ __typename: "WelcomeMessageNotification" } & Pick<
+            WelcomeMessageNotification,
+            | "type"
+            | "category"
+            | "updatedAt"
+            | "emailedAt"
+            | "readAt"
+            | "unsnoozedAt"
+            | "archivedAt"
+            | "createdAt"
+            | "snoozedUntilAt"
+            | "id"
+            | "welcomeMessageId"
           > & {
               botActor?: Maybe<
                 { __typename: "ActorBot" } & Pick<
@@ -53655,6 +54550,30 @@ export type UnarchiveNotificationMutation = { __typename?: "Mutation" } & {
               actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
               user: { __typename?: "User" } & Pick<User, "id">;
             })
+        | ({ __typename: "WelcomeMessageNotification" } & Pick<
+            WelcomeMessageNotification,
+            | "type"
+            | "category"
+            | "updatedAt"
+            | "emailedAt"
+            | "readAt"
+            | "unsnoozedAt"
+            | "archivedAt"
+            | "createdAt"
+            | "snoozedUntilAt"
+            | "id"
+            | "welcomeMessageId"
+          > & {
+              botActor?: Maybe<
+                { __typename: "ActorBot" } & Pick<
+                  ActorBot,
+                  "avatarUrl" | "name" | "userDisplayName" | "subType" | "type" | "id"
+                >
+              >;
+              externalUserActor?: Maybe<{ __typename?: "ExternalUser" } & Pick<ExternalUser, "id">>;
+              actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+              user: { __typename?: "User" } & Pick<User, "id">;
+            })
       >;
     };
 };
@@ -54102,6 +55021,30 @@ export type NotificationUnsnoozeAllMutation = { __typename?: "Mutation" } & {
               actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
               user: { __typename?: "User" } & Pick<User, "id">;
             })
+        | ({ __typename: "WelcomeMessageNotification" } & Pick<
+            WelcomeMessageNotification,
+            | "type"
+            | "category"
+            | "updatedAt"
+            | "emailedAt"
+            | "readAt"
+            | "unsnoozedAt"
+            | "archivedAt"
+            | "createdAt"
+            | "snoozedUntilAt"
+            | "id"
+            | "welcomeMessageId"
+          > & {
+              botActor?: Maybe<
+                { __typename: "ActorBot" } & Pick<
+                  ActorBot,
+                  "avatarUrl" | "name" | "userDisplayName" | "subType" | "type" | "id"
+                >
+              >;
+              externalUserActor?: Maybe<{ __typename?: "ExternalUser" } & Pick<ExternalUser, "id">>;
+              actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+              user: { __typename?: "User" } & Pick<User, "id">;
+            })
       >;
     };
 };
@@ -54535,6 +55478,30 @@ export type UpdateNotificationMutation = { __typename?: "Mutation" } & {
             | "id"
             | "pullRequestCommentId"
             | "pullRequestId"
+          > & {
+              botActor?: Maybe<
+                { __typename: "ActorBot" } & Pick<
+                  ActorBot,
+                  "avatarUrl" | "name" | "userDisplayName" | "subType" | "type" | "id"
+                >
+              >;
+              externalUserActor?: Maybe<{ __typename?: "ExternalUser" } & Pick<ExternalUser, "id">>;
+              actor?: Maybe<{ __typename?: "User" } & Pick<User, "id">>;
+              user: { __typename?: "User" } & Pick<User, "id">;
+            })
+        | ({ __typename: "WelcomeMessageNotification" } & Pick<
+            WelcomeMessageNotification,
+            | "type"
+            | "category"
+            | "updatedAt"
+            | "emailedAt"
+            | "readAt"
+            | "unsnoozedAt"
+            | "archivedAt"
+            | "createdAt"
+            | "snoozedUntilAt"
+            | "id"
+            | "welcomeMessageId"
           > & {
               botActor?: Maybe<
                 { __typename: "ActorBot" } & Pick<
@@ -55434,22 +56401,6 @@ export type UserChangeRoleMutation = { __typename?: "Mutation" } & {
   userChangeRole: { __typename: "UserAdminPayload" } & Pick<UserAdminPayload, "success">;
 };
 
-export type UserDemoteAdminMutationVariables = Exact<{
-  id: Scalars["String"];
-}>;
-
-export type UserDemoteAdminMutation = { __typename?: "Mutation" } & {
-  userDemoteAdmin: { __typename: "UserAdminPayload" } & Pick<UserAdminPayload, "success">;
-};
-
-export type UserDemoteMemberMutationVariables = Exact<{
-  id: Scalars["String"];
-}>;
-
-export type UserDemoteMemberMutation = { __typename?: "Mutation" } & {
-  userDemoteMember: { __typename: "UserAdminPayload" } & Pick<UserAdminPayload, "success">;
-};
-
 export type UserDiscordConnectMutationVariables = Exact<{
   code: Scalars["String"];
   redirectUri: Scalars["String"];
@@ -55481,22 +56432,6 @@ export type UpdateUserFlagMutation = { __typename?: "Mutation" } & {
     UserSettingsFlagPayload,
     "flag" | "value" | "lastSyncId" | "success"
   >;
-};
-
-export type UserPromoteAdminMutationVariables = Exact<{
-  id: Scalars["String"];
-}>;
-
-export type UserPromoteAdminMutation = { __typename?: "Mutation" } & {
-  userPromoteAdmin: { __typename: "UserAdminPayload" } & Pick<UserAdminPayload, "success">;
-};
-
-export type UserPromoteMemberMutationVariables = Exact<{
-  id: Scalars["String"];
-}>;
-
-export type UserPromoteMemberMutation = { __typename?: "Mutation" } & {
-  userPromoteMember: { __typename: "UserAdminPayload" } & Pick<UserAdminPayload, "success">;
 };
 
 export type UserRevokeAllSessionsMutationVariables = Exact<{
@@ -56500,6 +57435,45 @@ export const PullRequestNotificationFragmentDoc = new TypedDocumentString(
 }`,
   { fragmentName: "PullRequestNotification" }
 ) as unknown as TypedDocumentString<PullRequestNotificationFragment, unknown>;
+export const WelcomeMessageNotificationFragmentDoc = new TypedDocumentString(
+  `
+    fragment WelcomeMessageNotification on WelcomeMessageNotification {
+  __typename
+  type
+  welcomeMessageId
+  botActor {
+    ...ActorBot
+  }
+  category
+  externalUserActor {
+    id
+  }
+  updatedAt
+  emailedAt
+  readAt
+  unsnoozedAt
+  archivedAt
+  createdAt
+  snoozedUntilAt
+  id
+  actor {
+    id
+  }
+  user {
+    id
+  }
+}
+    fragment ActorBot on ActorBot {
+  __typename
+  avatarUrl
+  name
+  userDisplayName
+  subType
+  type
+  id
+}`,
+  { fragmentName: "WelcomeMessageNotification" }
+) as unknown as TypedDocumentString<WelcomeMessageNotificationFragment, unknown>;
 export const NotificationFragmentDoc = new TypedDocumentString(
   `
     fragment Notification on Notification {
@@ -56552,6 +57526,9 @@ export const NotificationFragmentDoc = new TypedDocumentString(
   }
   ... on PullRequestNotification {
     ...PullRequestNotification
+  }
+  ... on WelcomeMessageNotification {
+    ...WelcomeMessageNotification
   }
 }
     fragment ActorBot on ActorBot {
@@ -56736,6 +57713,32 @@ fragment PullRequestNotification on PullRequestNotification {
   type
   pullRequestCommentId
   pullRequestId
+  botActor {
+    ...ActorBot
+  }
+  category
+  externalUserActor {
+    id
+  }
+  updatedAt
+  emailedAt
+  readAt
+  unsnoozedAt
+  archivedAt
+  createdAt
+  snoozedUntilAt
+  id
+  actor {
+    id
+  }
+  user {
+    id
+  }
+}
+fragment WelcomeMessageNotification on WelcomeMessageNotification {
+  __typename
+  type
+  welcomeMessageId
   botActor {
     ...ActorBot
   }
@@ -57093,6 +58096,9 @@ fragment Notification on Notification {
   ... on PullRequestNotification {
     ...PullRequestNotification
   }
+  ... on WelcomeMessageNotification {
+    ...WelcomeMessageNotification
+  }
 }
 fragment PostNotification on PostNotification {
   __typename
@@ -57174,6 +58180,32 @@ fragment PullRequestNotification on PullRequestNotification {
   type
   pullRequestCommentId
   pullRequestId
+  botActor {
+    ...ActorBot
+  }
+  category
+  externalUserActor {
+    id
+  }
+  updatedAt
+  emailedAt
+  readAt
+  unsnoozedAt
+  archivedAt
+  createdAt
+  snoozedUntilAt
+  id
+  actor {
+    id
+  }
+  user {
+    id
+  }
+}
+fragment WelcomeMessageNotification on WelcomeMessageNotification {
+  __typename
+  type
+  welcomeMessageId
   botActor {
     ...ActorBot
   }
@@ -57812,6 +58844,9 @@ fragment Notification on Notification {
   ... on PullRequestNotification {
     ...PullRequestNotification
   }
+  ... on WelcomeMessageNotification {
+    ...WelcomeMessageNotification
+  }
 }
 fragment PostNotification on PostNotification {
   __typename
@@ -57893,6 +58928,32 @@ fragment PullRequestNotification on PullRequestNotification {
   type
   pullRequestCommentId
   pullRequestId
+  botActor {
+    ...ActorBot
+  }
+  category
+  externalUserActor {
+    id
+  }
+  updatedAt
+  emailedAt
+  readAt
+  unsnoozedAt
+  archivedAt
+  createdAt
+  snoozedUntilAt
+  id
+  actor {
+    id
+  }
+  user {
+    id
+  }
+}
+fragment WelcomeMessageNotification on WelcomeMessageNotification {
+  __typename
+  type
+  welcomeMessageId
   botActor {
     ...ActorBot
   }
@@ -62447,6 +63508,19 @@ fragment SlackAsksTeamSettings on SlackAsksTeamSettings {
 }`,
   { fragmentName: "AsksChannelConnectPayload" }
 ) as unknown as TypedDocumentString<AsksChannelConnectPayloadFragment, unknown>;
+export const AsksWebSettingsPayloadFragmentDoc = new TypedDocumentString(
+  `
+    fragment AsksWebSettingsPayload on AsksWebSettingsPayload {
+  __typename
+  asksWebSettings {
+    id
+  }
+  lastSyncId
+  success
+}
+    `,
+  { fragmentName: "AsksWebSettingsPayload" }
+) as unknown as TypedDocumentString<AsksWebSettingsPayloadFragment, unknown>;
 export const AttachmentFragmentDoc = new TypedDocumentString(
   `
     fragment Attachment on Attachment {
@@ -62782,6 +63856,23 @@ export const AiPromptRulesFragmentDoc = new TypedDocumentString(
     `,
   { fragmentName: "AiPromptRules" }
 ) as unknown as TypedDocumentString<AiPromptRulesFragment, unknown>;
+export const WelcomeMessageFragmentDoc = new TypedDocumentString(
+  `
+    fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
+}
+    `,
+  { fragmentName: "WelcomeMessage" }
+) as unknown as TypedDocumentString<WelcomeMessageFragment, unknown>;
 export const DocumentContentFragmentDoc = new TypedDocumentString(
   `
     fragment DocumentContent on DocumentContent {
@@ -62811,8 +63902,23 @@ export const DocumentContentFragmentDoc = new TypedDocumentString(
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
-    fragment AiPromptRules on AiPromptRules {
+    fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
+}
+fragment AiPromptRules on AiPromptRules {
   __typename
   updatedAt
   archivedAt
@@ -63025,6 +64131,9 @@ fragment DocumentContent on DocumentContent {
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Reaction on Reaction {
   __typename
@@ -63051,6 +64160,18 @@ fragment Reaction on Reaction {
   user {
     id
   }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -63219,6 +64340,9 @@ fragment DocumentContent on DocumentContent {
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Reaction on Reaction {
   __typename
@@ -63245,6 +64369,18 @@ fragment Reaction on Reaction {
   user {
     id
   }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -65174,6 +66310,9 @@ export const GitLabIntegrationCreatePayloadFragmentDoc = new TypedDocumentString
   `
     fragment GitLabIntegrationCreatePayload on GitLabIntegrationCreatePayload {
   __typename
+  error
+  errorResponseBody
+  errorResponseHeaders
   lastSyncId
   integration {
     id
@@ -65286,6 +66425,21 @@ export const InitiativeFragmentDoc = new TypedDocumentString(
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -65337,6 +66491,21 @@ export const InitiativeConnectionFragmentDoc = new TypedDocumentString(
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -66566,6 +67735,8 @@ export const IssueHistoryFragmentDoc = new TypedDocumentString(
   }
   addedLabelIds
   removedLabelIds
+  toSlaBreachesAt
+  fromSlaBreachesAt
   actor {
     id
   }
@@ -66631,6 +67802,12 @@ export const IssueHistoryFragmentDoc = new TypedDocumentString(
   toParent {
     id
   }
+  fromProjectMilestone {
+    id
+  }
+  toProjectMilestone {
+    id
+  }
   fromProject {
     id
   }
@@ -66649,8 +67826,15 @@ export const IssueHistoryFragmentDoc = new TypedDocumentString(
   toTeam {
     id
   }
+  triageResponsibilityTeam {
+    id
+  }
   archivedAt
   createdAt
+  toSlaStartedAt
+  fromSlaStartedAt
+  toSlaType
+  fromSlaType
   id
   toAssignee {
     id
@@ -66669,6 +67853,8 @@ export const IssueHistoryFragmentDoc = new TypedDocumentString(
   toPriority
   fromTitle
   toTitle
+  fromSlaBreached
+  toSlaBreached
   archived
   autoArchived
   autoClosed
@@ -66799,6 +67985,8 @@ fragment IssueHistory on IssueHistory {
   }
   addedLabelIds
   removedLabelIds
+  toSlaBreachesAt
+  fromSlaBreachesAt
   actor {
     id
   }
@@ -66864,6 +68052,12 @@ fragment IssueHistory on IssueHistory {
   toParent {
     id
   }
+  fromProjectMilestone {
+    id
+  }
+  toProjectMilestone {
+    id
+  }
   fromProject {
     id
   }
@@ -66882,8 +68076,15 @@ fragment IssueHistory on IssueHistory {
   toTeam {
     id
   }
+  triageResponsibilityTeam {
+    id
+  }
   archivedAt
   createdAt
+  toSlaStartedAt
+  fromSlaStartedAt
+  toSlaType
+  fromSlaType
   id
   toAssignee {
     id
@@ -66902,6 +68103,8 @@ fragment IssueHistory on IssueHistory {
   toPriority
   fromTitle
   toTitle
+  fromSlaBreached
+  toSlaBreached
   archived
   autoArchived
   autoClosed
@@ -67970,6 +69173,9 @@ fragment Notification on Notification {
   ... on PullRequestNotification {
     ...PullRequestNotification
   }
+  ... on WelcomeMessageNotification {
+    ...WelcomeMessageNotification
+  }
 }
 fragment PostNotification on PostNotification {
   __typename
@@ -68051,6 +69257,32 @@ fragment PullRequestNotification on PullRequestNotification {
   type
   pullRequestCommentId
   pullRequestId
+  botActor {
+    ...ActorBot
+  }
+  category
+  externalUserActor {
+    id
+  }
+  updatedAt
+  emailedAt
+  readAt
+  unsnoozedAt
+  archivedAt
+  createdAt
+  snoozedUntilAt
+  id
+  actor {
+    id
+  }
+  user {
+    id
+  }
+}
+fragment WelcomeMessageNotification on WelcomeMessageNotification {
+  __typename
+  type
+  welcomeMessageId
   botActor {
     ...ActorBot
   }
@@ -68409,6 +69641,9 @@ fragment Notification on Notification {
   ... on PullRequestNotification {
     ...PullRequestNotification
   }
+  ... on WelcomeMessageNotification {
+    ...WelcomeMessageNotification
+  }
 }
 fragment PostNotification on PostNotification {
   __typename
@@ -68490,6 +69725,32 @@ fragment PullRequestNotification on PullRequestNotification {
   type
   pullRequestCommentId
   pullRequestId
+  botActor {
+    ...ActorBot
+  }
+  category
+  externalUserActor {
+    id
+  }
+  updatedAt
+  emailedAt
+  readAt
+  unsnoozedAt
+  archivedAt
+  createdAt
+  snoozedUntilAt
+  id
+  actor {
+    id
+  }
+  user {
+    id
+  }
+}
+fragment WelcomeMessageNotification on WelcomeMessageNotification {
+  __typename
+  type
+  welcomeMessageId
   botActor {
     ...ActorBot
   }
@@ -68854,6 +70115,9 @@ fragment Notification on Notification {
   ... on PullRequestNotification {
     ...PullRequestNotification
   }
+  ... on WelcomeMessageNotification {
+    ...WelcomeMessageNotification
+  }
 }
 fragment PostNotification on PostNotification {
   __typename
@@ -68935,6 +70199,32 @@ fragment PullRequestNotification on PullRequestNotification {
   type
   pullRequestCommentId
   pullRequestId
+  botActor {
+    ...ActorBot
+  }
+  category
+  externalUserActor {
+    id
+  }
+  updatedAt
+  emailedAt
+  readAt
+  unsnoozedAt
+  archivedAt
+  createdAt
+  snoozedUntilAt
+  id
+  actor {
+    id
+  }
+  user {
+    id
+  }
+}
+fragment WelcomeMessageNotification on WelcomeMessageNotification {
+  __typename
+  type
+  welcomeMessageId
   botActor {
     ...ActorBot
   }
@@ -69509,6 +70799,21 @@ export const ProjectFragmentDoc = new TypedDocumentString(
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -69560,6 +70865,9 @@ export const ProjectConnectionFragmentDoc = new TypedDocumentString(
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Project on Project {
   __typename
@@ -69634,6 +70942,18 @@ fragment Project on Project {
   slackNewIssue
   slackIssueStatuses
   state
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -69839,6 +71159,21 @@ export const ProjectMilestoneFragmentDoc = new TypedDocumentString(
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -69890,6 +71225,9 @@ export const ProjectMilestoneConnectionFragmentDoc = new TypedDocumentString(
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment ProjectMilestone on ProjectMilestone {
   __typename
@@ -69909,6 +71247,18 @@ fragment ProjectMilestone on ProjectMilestone {
   archivedAt
   createdAt
   id
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -70195,6 +71545,21 @@ export const ProjectSearchResultFragmentDoc = new TypedDocumentString(
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -70250,6 +71615,21 @@ export const ProjectSearchPayloadFragmentDoc = new TypedDocumentString(
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -73087,6 +74467,9 @@ fragment DocumentContent on DocumentContent {
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Reaction on Reaction {
   __typename
@@ -73113,6 +74496,18 @@ fragment Reaction on Reaction {
   user {
     id
   }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -73418,6 +74813,8 @@ fragment IssueHistory on IssueHistory {
   }
   addedLabelIds
   removedLabelIds
+  toSlaBreachesAt
+  fromSlaBreachesAt
   actor {
     id
   }
@@ -73483,6 +74880,12 @@ fragment IssueHistory on IssueHistory {
   toParent {
     id
   }
+  fromProjectMilestone {
+    id
+  }
+  toProjectMilestone {
+    id
+  }
   fromProject {
     id
   }
@@ -73501,8 +74904,15 @@ fragment IssueHistory on IssueHistory {
   toTeam {
     id
   }
+  triageResponsibilityTeam {
+    id
+  }
   archivedAt
   createdAt
+  toSlaStartedAt
+  fromSlaStartedAt
+  toSlaType
+  fromSlaType
   id
   toAssignee {
     id
@@ -73521,6 +74931,8 @@ fragment IssueHistory on IssueHistory {
   toPriority
   fromTitle
   toTitle
+  fromSlaBreached
+  toSlaBreached
   archived
   autoArchived
   autoClosed
@@ -74339,6 +75751,9 @@ fragment DocumentContent on DocumentContent {
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Reaction on Reaction {
   __typename
@@ -74365,6 +75780,18 @@ fragment Reaction on Reaction {
   user {
     id
   }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -74553,6 +75980,9 @@ fragment DocumentContent on DocumentContent {
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Reaction on Reaction {
   __typename
@@ -74579,6 +76009,18 @@ fragment Reaction on Reaction {
   user {
     id
   }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -74881,6 +76323,21 @@ export const Comment_DocumentContentDocument = new TypedDocumentString(`
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -74914,6 +76371,31 @@ export const Comment_DocumentContent_AiPromptRulesDocument = new TypedDocumentSt
 }`) as unknown as TypedDocumentString<
   Comment_DocumentContent_AiPromptRulesQuery,
   Comment_DocumentContent_AiPromptRulesQueryVariables
+>;
+export const Comment_DocumentContent_WelcomeMessageDocument = new TypedDocumentString(`
+    query comment_documentContent_welcomeMessage($hash: String, $id: String) {
+  comment(hash: $hash, id: $id) {
+    documentContent {
+      welcomeMessage {
+        ...WelcomeMessage
+      }
+    }
+  }
+}
+    fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
+}`) as unknown as TypedDocumentString<
+  Comment_DocumentContent_WelcomeMessageQuery,
+  Comment_DocumentContent_WelcomeMessageQueryVariables
 >;
 export const Comment_ExternalThreadDocument = new TypedDocumentString(`
     query comment_externalThread($hash: String, $id: String) {
@@ -75058,6 +76540,9 @@ fragment DocumentContent on DocumentContent {
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Reaction on Reaction {
   __typename
@@ -75084,6 +76569,18 @@ fragment Reaction on Reaction {
   user {
     id
   }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -75254,6 +76751,21 @@ export const CustomView_InitiativesDocument = new TypedDocumentString(`
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -75629,6 +77141,9 @@ export const CustomView_ProjectsDocument = new TypedDocumentString(`
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Project on Project {
   __typename
@@ -75703,6 +77218,18 @@ fragment Project on Project {
   slackNewIssue
   slackIssueStatuses
   state
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -76955,6 +78482,9 @@ fragment DocumentContent on DocumentContent {
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Reaction on Reaction {
   __typename
@@ -76981,6 +78511,18 @@ fragment Reaction on Reaction {
   user {
     id
   }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -77633,6 +79175,21 @@ export const InitiativeDocument = new TypedDocumentString(`
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -77725,6 +79282,21 @@ export const Initiative_DocumentContentDocument = new TypedDocumentString(`
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -77758,6 +79330,31 @@ export const Initiative_DocumentContent_AiPromptRulesDocument = new TypedDocumen
 }`) as unknown as TypedDocumentString<
   Initiative_DocumentContent_AiPromptRulesQuery,
   Initiative_DocumentContent_AiPromptRulesQueryVariables
+>;
+export const Initiative_DocumentContent_WelcomeMessageDocument = new TypedDocumentString(`
+    query initiative_documentContent_welcomeMessage($id: String!) {
+  initiative(id: $id) {
+    documentContent {
+      welcomeMessage {
+        ...WelcomeMessage
+      }
+    }
+  }
+}
+    fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
+}`) as unknown as TypedDocumentString<
+  Initiative_DocumentContent_WelcomeMessageQuery,
+  Initiative_DocumentContent_WelcomeMessageQueryVariables
 >;
 export const Initiative_DocumentsDocument = new TypedDocumentString(`
     query initiative_documents($id: String!, $after: String, $before: String, $filter: DocumentFilter, $first: Int, $includeArchived: Boolean, $last: Int, $orderBy: PaginationOrderBy) {
@@ -78044,6 +79641,9 @@ export const Initiative_ProjectsDocument = new TypedDocumentString(`
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Project on Project {
   __typename
@@ -78119,6 +79719,18 @@ fragment Project on Project {
   slackIssueStatuses
   state
 }
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
+}
 fragment AiPromptRules on AiPromptRules {
   __typename
   updatedAt
@@ -78189,6 +79801,21 @@ export const Initiative_SubInitiativesDocument = new TypedDocumentString(`
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -78586,6 +80213,9 @@ fragment DocumentContent on DocumentContent {
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Reaction on Reaction {
   __typename
@@ -78612,6 +80242,18 @@ fragment Reaction on Reaction {
   user {
     id
   }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -78799,6 +80441,21 @@ export const InitiativesDocument = new TypedDocumentString(`
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -79629,6 +81286,9 @@ fragment DocumentContent on DocumentContent {
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Reaction on Reaction {
   __typename
@@ -79655,6 +81315,18 @@ fragment Reaction on Reaction {
   user {
     id
   }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -79957,6 +81629,8 @@ fragment IssueHistory on IssueHistory {
   }
   addedLabelIds
   removedLabelIds
+  toSlaBreachesAt
+  fromSlaBreachesAt
   actor {
     id
   }
@@ -80022,6 +81696,12 @@ fragment IssueHistory on IssueHistory {
   toParent {
     id
   }
+  fromProjectMilestone {
+    id
+  }
+  toProjectMilestone {
+    id
+  }
   fromProject {
     id
   }
@@ -80040,8 +81720,15 @@ fragment IssueHistory on IssueHistory {
   toTeam {
     id
   }
+  triageResponsibilityTeam {
+    id
+  }
   archivedAt
   createdAt
+  toSlaStartedAt
+  fromSlaStartedAt
+  toSlaType
+  fromSlaType
   id
   toAssignee {
     id
@@ -80060,6 +81747,8 @@ fragment IssueHistory on IssueHistory {
   toPriority
   fromTitle
   toTitle
+  fromSlaBreached
+  toSlaBreached
   archived
   autoArchived
   autoClosed
@@ -82009,6 +83698,9 @@ fragment DocumentContent on DocumentContent {
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Reaction on Reaction {
   __typename
@@ -82035,6 +83727,18 @@ fragment Reaction on Reaction {
   user {
     id
   }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -82346,6 +84050,8 @@ fragment IssueHistory on IssueHistory {
   }
   addedLabelIds
   removedLabelIds
+  toSlaBreachesAt
+  fromSlaBreachesAt
   actor {
     id
   }
@@ -82411,6 +84117,12 @@ fragment IssueHistory on IssueHistory {
   toParent {
     id
   }
+  fromProjectMilestone {
+    id
+  }
+  toProjectMilestone {
+    id
+  }
   fromProject {
     id
   }
@@ -82429,8 +84141,15 @@ fragment IssueHistory on IssueHistory {
   toTeam {
     id
   }
+  triageResponsibilityTeam {
+    id
+  }
   archivedAt
   createdAt
+  toSlaStartedAt
+  fromSlaStartedAt
+  toSlaType
+  fromSlaType
   id
   toAssignee {
     id
@@ -82449,6 +84168,8 @@ fragment IssueHistory on IssueHistory {
   toPriority
   fromTitle
   toTitle
+  fromSlaBreached
+  toSlaBreached
   archived
   autoArchived
   autoClosed
@@ -83264,6 +84985,9 @@ fragment Notification on Notification {
   ... on PullRequestNotification {
     ...PullRequestNotification
   }
+  ... on WelcomeMessageNotification {
+    ...WelcomeMessageNotification
+  }
 }
 fragment PostNotification on PostNotification {
   __typename
@@ -83345,6 +85069,32 @@ fragment PullRequestNotification on PullRequestNotification {
   type
   pullRequestCommentId
   pullRequestId
+  botActor {
+    ...ActorBot
+  }
+  category
+  externalUserActor {
+    id
+  }
+  updatedAt
+  emailedAt
+  readAt
+  unsnoozedAt
+  archivedAt
+  createdAt
+  snoozedUntilAt
+  id
+  actor {
+    id
+  }
+  user {
+    id
+  }
+}
+fragment WelcomeMessageNotification on WelcomeMessageNotification {
+  __typename
+  type
+  welcomeMessageId
   botActor {
     ...ActorBot
   }
@@ -83813,6 +85563,9 @@ fragment Notification on Notification {
   ... on PullRequestNotification {
     ...PullRequestNotification
   }
+  ... on WelcomeMessageNotification {
+    ...WelcomeMessageNotification
+  }
 }
 fragment PostNotification on PostNotification {
   __typename
@@ -83894,6 +85647,32 @@ fragment PullRequestNotification on PullRequestNotification {
   type
   pullRequestCommentId
   pullRequestId
+  botActor {
+    ...ActorBot
+  }
+  category
+  externalUserActor {
+    id
+  }
+  updatedAt
+  emailedAt
+  readAt
+  unsnoozedAt
+  archivedAt
+  createdAt
+  snoozedUntilAt
+  id
+  actor {
+    id
+  }
+  user {
+    id
+  }
+}
+fragment WelcomeMessageNotification on WelcomeMessageNotification {
+  __typename
+  type
+  welcomeMessageId
   botActor {
     ...ActorBot
   }
@@ -84758,6 +86537,9 @@ export const ProjectDocument = new TypedDocumentString(`
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Project on Project {
   __typename
@@ -84832,6 +86614,18 @@ fragment Project on Project {
   slackNewIssue
   slackIssueStatuses
   state
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -84968,6 +86762,9 @@ fragment DocumentContent on DocumentContent {
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Reaction on Reaction {
   __typename
@@ -84994,6 +86791,18 @@ fragment Reaction on Reaction {
   user {
     id
   }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -85091,6 +86900,21 @@ export const Project_DocumentContentDocument = new TypedDocumentString(`
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -85124,6 +86948,31 @@ export const Project_DocumentContent_AiPromptRulesDocument = new TypedDocumentSt
 }`) as unknown as TypedDocumentString<
   Project_DocumentContent_AiPromptRulesQuery,
   Project_DocumentContent_AiPromptRulesQueryVariables
+>;
+export const Project_DocumentContent_WelcomeMessageDocument = new TypedDocumentString(`
+    query project_documentContent_welcomeMessage($id: String!) {
+  project(id: $id) {
+    documentContent {
+      welcomeMessage {
+        ...WelcomeMessage
+      }
+    }
+  }
+}
+    fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
+}`) as unknown as TypedDocumentString<
+  Project_DocumentContent_WelcomeMessageQuery,
+  Project_DocumentContent_WelcomeMessageQueryVariables
 >;
 export const Project_DocumentsDocument = new TypedDocumentString(`
     query project_documents($id: String!, $after: String, $before: String, $filter: DocumentFilter, $first: Int, $includeArchived: Boolean, $last: Int, $orderBy: PaginationOrderBy) {
@@ -85368,6 +87217,21 @@ export const Project_InitiativesDocument = new TypedDocumentString(`
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -85948,6 +87812,9 @@ export const Project_ProjectMilestonesDocument = new TypedDocumentString(`
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment ProjectMilestone on ProjectMilestone {
   __typename
@@ -85967,6 +87834,18 @@ fragment ProjectMilestone on ProjectMilestone {
   archivedAt
   createdAt
   id
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -86397,6 +88276,9 @@ export const ProjectLabel_ProjectsDocument = new TypedDocumentString(`
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Project on Project {
   __typename
@@ -86471,6 +88353,18 @@ fragment Project on Project {
   slackNewIssue
   slackIssueStatuses
   state
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -86582,6 +88476,9 @@ export const ProjectMilestoneDocument = new TypedDocumentString(`
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment ProjectMilestone on ProjectMilestone {
   __typename
@@ -86601,6 +88498,18 @@ fragment ProjectMilestone on ProjectMilestone {
   archivedAt
   createdAt
   id
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -86647,6 +88556,21 @@ export const ProjectMilestone_DocumentContentDocument = new TypedDocumentString(
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -86683,6 +88607,31 @@ export const ProjectMilestone_DocumentContent_AiPromptRulesDocument = new TypedD
 }`) as unknown as TypedDocumentString<
   ProjectMilestone_DocumentContent_AiPromptRulesQuery,
   ProjectMilestone_DocumentContent_AiPromptRulesQueryVariables
+>;
+export const ProjectMilestone_DocumentContent_WelcomeMessageDocument = new TypedDocumentString(`
+    query projectMilestone_documentContent_welcomeMessage($id: String!) {
+  projectMilestone(id: $id) {
+    documentContent {
+      welcomeMessage {
+        ...WelcomeMessage
+      }
+    }
+  }
+}
+    fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
+}`) as unknown as TypedDocumentString<
+  ProjectMilestone_DocumentContent_WelcomeMessageQuery,
+  ProjectMilestone_DocumentContent_WelcomeMessageQueryVariables
 >;
 export const ProjectMilestone_IssuesDocument = new TypedDocumentString(`
     query projectMilestone_issues($id: String!, $after: String, $before: String, $filter: IssueFilter, $first: Int, $includeArchived: Boolean, $last: Int, $orderBy: PaginationOrderBy) {
@@ -86930,6 +88879,9 @@ export const ProjectMilestonesDocument = new TypedDocumentString(`
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment ProjectMilestone on ProjectMilestone {
   __typename
@@ -86949,6 +88901,18 @@ fragment ProjectMilestone on ProjectMilestone {
   archivedAt
   createdAt
   id
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -87306,6 +89270,9 @@ fragment DocumentContent on DocumentContent {
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Reaction on Reaction {
   __typename
@@ -87332,6 +89299,18 @@ fragment Reaction on Reaction {
   user {
     id
   }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -87519,6 +89498,9 @@ export const ProjectsDocument = new TypedDocumentString(`
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Project on Project {
   __typename
@@ -87593,6 +89575,18 @@ fragment Project on Project {
   slackNewIssue
   slackIssueStatuses
   state
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -87721,6 +89715,9 @@ export const Roadmap_ProjectsDocument = new TypedDocumentString(`
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Project on Project {
   __typename
@@ -87795,6 +89792,18 @@ fragment Project on Project {
   slackNewIssue
   slackIssueStatuses
   state
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -88327,6 +90336,21 @@ export const SearchProjectsDocument = new TypedDocumentString(`
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -89162,6 +91186,9 @@ export const Team_ProjectsDocument = new TypedDocumentString(`
   archivedAt
   createdAt
   id
+  welcomeMessage {
+    ...WelcomeMessage
+  }
 }
 fragment Project on Project {
   __typename
@@ -89236,6 +91263,18 @@ fragment Project on Project {
   slackNewIssue
   slackIssueStatuses
   state
+}
+fragment WelcomeMessage on WelcomeMessage {
+  __typename
+  updatedAt
+  archivedAt
+  createdAt
+  title
+  id
+  updatedBy {
+    id
+  }
+  enabled
 }
 fragment AiPromptRules on AiPromptRules {
   __typename
@@ -93148,6 +95187,38 @@ export const AirbyteIntegrationConnectDocument = new TypedDocumentString(`
   }
   success
 }`) as unknown as TypedDocumentString<AirbyteIntegrationConnectMutation, AirbyteIntegrationConnectMutationVariables>;
+export const CreateAsksWebSettingsDocument = new TypedDocumentString(`
+    mutation createAsksWebSettings($emailIntakeAddress: AsksWebSettingsEmailIntakeAddressInput, $input: AsksWebSettingsCreateInput!) {
+  asksWebSettingsCreate(emailIntakeAddress: $emailIntakeAddress, input: $input) {
+    ...AsksWebSettingsPayload
+  }
+}
+    fragment AsksWebSettingsPayload on AsksWebSettingsPayload {
+  __typename
+  asksWebSettings {
+    id
+  }
+  lastSyncId
+  success
+}`) as unknown as TypedDocumentString<CreateAsksWebSettingsMutation, CreateAsksWebSettingsMutationVariables>;
+export const UpdateAsksWebSettingsDocument = new TypedDocumentString(`
+    mutation updateAsksWebSettings($emailIntakeAddress: AsksWebSettingsEmailIntakeAddressInput, $id: String!, $input: AsksWebSettingsUpdateInput!) {
+  asksWebSettingsUpdate(
+    emailIntakeAddress: $emailIntakeAddress
+    id: $id
+    input: $input
+  ) {
+    ...AsksWebSettingsPayload
+  }
+}
+    fragment AsksWebSettingsPayload on AsksWebSettingsPayload {
+  __typename
+  asksWebSettings {
+    id
+  }
+  lastSyncId
+  success
+}`) as unknown as TypedDocumentString<UpdateAsksWebSettingsMutation, UpdateAsksWebSettingsMutationVariables>;
 export const CreateAttachmentDocument = new TypedDocumentString(`
     mutation createAttachment($input: AttachmentCreateInput!) {
   attachmentCreate(input: $input) {
@@ -95032,10 +97103,11 @@ export const CreateIntegrationGithubCommitDocument = new TypedDocumentString(`
   CreateIntegrationGithubCommitMutationVariables
 >;
 export const IntegrationGithubConnectDocument = new TypedDocumentString(`
-    mutation integrationGithubConnect($code: String!, $codeAccess: Boolean, $installationId: String!) {
+    mutation integrationGithubConnect($code: String!, $codeAccess: Boolean, $githubHost: String, $installationId: String!) {
   integrationGithubConnect(
     code: $code
     codeAccess: $codeAccess
+    githubHost: $githubHost
     installationId: $installationId
   ) {
     ...IntegrationPayload
@@ -95091,6 +97163,9 @@ export const IntegrationGitlabConnectDocument = new TypedDocumentString(`
 }
     fragment GitLabIntegrationCreatePayload on GitLabIntegrationCreatePayload {
   __typename
+  error
+  errorResponseBody
+  errorResponseHeaders
   lastSyncId
   integration {
     id
@@ -96769,6 +98844,9 @@ fragment Notification on Notification {
   ... on PullRequestNotification {
     ...PullRequestNotification
   }
+  ... on WelcomeMessageNotification {
+    ...WelcomeMessageNotification
+  }
 }
 fragment PostNotification on PostNotification {
   __typename
@@ -96850,6 +98928,32 @@ fragment PullRequestNotification on PullRequestNotification {
   type
   pullRequestCommentId
   pullRequestId
+  botActor {
+    ...ActorBot
+  }
+  category
+  externalUserActor {
+    id
+  }
+  updatedAt
+  emailedAt
+  readAt
+  unsnoozedAt
+  archivedAt
+  createdAt
+  snoozedUntilAt
+  id
+  actor {
+    id
+  }
+  user {
+    id
+  }
+}
+fragment WelcomeMessageNotification on WelcomeMessageNotification {
+  __typename
+  type
+  welcomeMessageId
   botActor {
     ...ActorBot
   }
@@ -97201,6 +99305,9 @@ fragment Notification on Notification {
   ... on PullRequestNotification {
     ...PullRequestNotification
   }
+  ... on WelcomeMessageNotification {
+    ...WelcomeMessageNotification
+  }
 }
 fragment PostNotification on PostNotification {
   __typename
@@ -97282,6 +99389,32 @@ fragment PullRequestNotification on PullRequestNotification {
   type
   pullRequestCommentId
   pullRequestId
+  botActor {
+    ...ActorBot
+  }
+  category
+  externalUserActor {
+    id
+  }
+  updatedAt
+  emailedAt
+  readAt
+  unsnoozedAt
+  archivedAt
+  createdAt
+  snoozedUntilAt
+  id
+  actor {
+    id
+  }
+  user {
+    id
+  }
+}
+fragment WelcomeMessageNotification on WelcomeMessageNotification {
+  __typename
+  type
+  welcomeMessageId
   botActor {
     ...ActorBot
   }
@@ -97659,6 +99792,9 @@ fragment Notification on Notification {
   ... on PullRequestNotification {
     ...PullRequestNotification
   }
+  ... on WelcomeMessageNotification {
+    ...WelcomeMessageNotification
+  }
 }
 fragment PostNotification on PostNotification {
   __typename
@@ -97740,6 +99876,32 @@ fragment PullRequestNotification on PullRequestNotification {
   type
   pullRequestCommentId
   pullRequestId
+  botActor {
+    ...ActorBot
+  }
+  category
+  externalUserActor {
+    id
+  }
+  updatedAt
+  emailedAt
+  readAt
+  unsnoozedAt
+  archivedAt
+  createdAt
+  snoozedUntilAt
+  id
+  actor {
+    id
+  }
+  user {
+    id
+  }
+}
+fragment WelcomeMessageNotification on WelcomeMessageNotification {
+  __typename
+  type
+  welcomeMessageId
   botActor {
     ...ActorBot
   }
@@ -98099,6 +100261,9 @@ fragment Notification on Notification {
   ... on PullRequestNotification {
     ...PullRequestNotification
   }
+  ... on WelcomeMessageNotification {
+    ...WelcomeMessageNotification
+  }
 }
 fragment PostNotification on PostNotification {
   __typename
@@ -98180,6 +100345,32 @@ fragment PullRequestNotification on PullRequestNotification {
   type
   pullRequestCommentId
   pullRequestId
+  botActor {
+    ...ActorBot
+  }
+  category
+  externalUserActor {
+    id
+  }
+  updatedAt
+  emailedAt
+  readAt
+  unsnoozedAt
+  archivedAt
+  createdAt
+  snoozedUntilAt
+  id
+  actor {
+    id
+  }
+  user {
+    id
+  }
+}
+fragment WelcomeMessageNotification on WelcomeMessageNotification {
+  __typename
+  type
+  welcomeMessageId
   botActor {
     ...ActorBot
   }
@@ -98539,6 +100730,9 @@ fragment Notification on Notification {
   ... on PullRequestNotification {
     ...PullRequestNotification
   }
+  ... on WelcomeMessageNotification {
+    ...WelcomeMessageNotification
+  }
 }
 fragment PostNotification on PostNotification {
   __typename
@@ -98620,6 +100814,32 @@ fragment PullRequestNotification on PullRequestNotification {
   type
   pullRequestCommentId
   pullRequestId
+  botActor {
+    ...ActorBot
+  }
+  category
+  externalUserActor {
+    id
+  }
+  updatedAt
+  emailedAt
+  readAt
+  unsnoozedAt
+  archivedAt
+  createdAt
+  snoozedUntilAt
+  id
+  actor {
+    id
+  }
+  user {
+    id
+  }
+}
+fragment WelcomeMessageNotification on WelcomeMessageNotification {
+  __typename
+  type
+  welcomeMessageId
   botActor {
     ...ActorBot
   }
@@ -99110,6 +101330,9 @@ fragment Notification on Notification {
   ... on PullRequestNotification {
     ...PullRequestNotification
   }
+  ... on WelcomeMessageNotification {
+    ...WelcomeMessageNotification
+  }
 }
 fragment PostNotification on PostNotification {
   __typename
@@ -99191,6 +101414,32 @@ fragment PullRequestNotification on PullRequestNotification {
   type
   pullRequestCommentId
   pullRequestId
+  botActor {
+    ...ActorBot
+  }
+  category
+  externalUserActor {
+    id
+  }
+  updatedAt
+  emailedAt
+  readAt
+  unsnoozedAt
+  archivedAt
+  createdAt
+  snoozedUntilAt
+  id
+  actor {
+    id
+  }
+  user {
+    id
+  }
+}
+fragment WelcomeMessageNotification on WelcomeMessageNotification {
+  __typename
+  type
+  welcomeMessageId
   botActor {
     ...ActorBot
   }
@@ -99542,6 +101791,9 @@ fragment Notification on Notification {
   ... on PullRequestNotification {
     ...PullRequestNotification
   }
+  ... on WelcomeMessageNotification {
+    ...WelcomeMessageNotification
+  }
 }
 fragment PostNotification on PostNotification {
   __typename
@@ -99623,6 +101875,32 @@ fragment PullRequestNotification on PullRequestNotification {
   type
   pullRequestCommentId
   pullRequestId
+  botActor {
+    ...ActorBot
+  }
+  category
+  externalUserActor {
+    id
+  }
+  updatedAt
+  emailedAt
+  readAt
+  unsnoozedAt
+  archivedAt
+  createdAt
+  snoozedUntilAt
+  id
+  actor {
+    id
+  }
+  user {
+    id
+  }
+}
+fragment WelcomeMessageNotification on WelcomeMessageNotification {
+  __typename
+  type
+  welcomeMessageId
   botActor {
     ...ActorBot
   }
@@ -99982,6 +102260,9 @@ fragment Notification on Notification {
   ... on PullRequestNotification {
     ...PullRequestNotification
   }
+  ... on WelcomeMessageNotification {
+    ...WelcomeMessageNotification
+  }
 }
 fragment PostNotification on PostNotification {
   __typename
@@ -100063,6 +102344,32 @@ fragment PullRequestNotification on PullRequestNotification {
   type
   pullRequestCommentId
   pullRequestId
+  botActor {
+    ...ActorBot
+  }
+  category
+  externalUserActor {
+    id
+  }
+  updatedAt
+  emailedAt
+  readAt
+  unsnoozedAt
+  archivedAt
+  createdAt
+  snoozedUntilAt
+  id
+  actor {
+    id
+  }
+  user {
+    id
+  }
+}
+fragment WelcomeMessageNotification on WelcomeMessageNotification {
+  __typename
+  type
+  welcomeMessageId
   botActor {
     ...ActorBot
   }
@@ -101351,26 +103658,6 @@ export const UserChangeRoleDocument = new TypedDocumentString(`
   __typename
   success
 }`) as unknown as TypedDocumentString<UserChangeRoleMutation, UserChangeRoleMutationVariables>;
-export const UserDemoteAdminDocument = new TypedDocumentString(`
-    mutation userDemoteAdmin($id: String!) {
-  userDemoteAdmin(id: $id) {
-    ...UserAdminPayload
-  }
-}
-    fragment UserAdminPayload on UserAdminPayload {
-  __typename
-  success
-}`) as unknown as TypedDocumentString<UserDemoteAdminMutation, UserDemoteAdminMutationVariables>;
-export const UserDemoteMemberDocument = new TypedDocumentString(`
-    mutation userDemoteMember($id: String!) {
-  userDemoteMember(id: $id) {
-    ...UserAdminPayload
-  }
-}
-    fragment UserAdminPayload on UserAdminPayload {
-  __typename
-  success
-}`) as unknown as TypedDocumentString<UserDemoteMemberMutation, UserDemoteMemberMutationVariables>;
 export const UserDiscordConnectDocument = new TypedDocumentString(`
     mutation userDiscordConnect($code: String!, $redirectUri: String!) {
   userDiscordConnect(code: $code, redirectUri: $redirectUri) {
@@ -101412,26 +103699,6 @@ export const UpdateUserFlagDocument = new TypedDocumentString(`
   lastSyncId
   success
 }`) as unknown as TypedDocumentString<UpdateUserFlagMutation, UpdateUserFlagMutationVariables>;
-export const UserPromoteAdminDocument = new TypedDocumentString(`
-    mutation userPromoteAdmin($id: String!) {
-  userPromoteAdmin(id: $id) {
-    ...UserAdminPayload
-  }
-}
-    fragment UserAdminPayload on UserAdminPayload {
-  __typename
-  success
-}`) as unknown as TypedDocumentString<UserPromoteAdminMutation, UserPromoteAdminMutationVariables>;
-export const UserPromoteMemberDocument = new TypedDocumentString(`
-    mutation userPromoteMember($id: String!) {
-  userPromoteMember(id: $id) {
-    ...UserAdminPayload
-  }
-}
-    fragment UserAdminPayload on UserAdminPayload {
-  __typename
-  success
-}`) as unknown as TypedDocumentString<UserPromoteMemberMutation, UserPromoteMemberMutationVariables>;
 export const UserRevokeAllSessionsDocument = new TypedDocumentString(`
     mutation userRevokeAllSessions($id: String!) {
   userRevokeAllSessions(id: $id) {
